@@ -692,11 +692,14 @@ body.signed-in .who{display:block}
       var p1 = document.getElementById('np-password').value, p2 = document.getElementById('np-confirm').value;
       if (p1.length < 8) { setMsg('np-msg', 'Use at least 8 characters.', 'err'); return; }
       if (p1 !== p2) { setMsg('np-msg', 'The two passwords do not match.', 'err'); return; }
-      btn.disabled = true;
-      var ur = await sb.auth.updateUser({ password: p1 });
-      btn.disabled = false;
-      if (ur.error) { setMsg('np-msg', ur.error.message, 'err'); return; }
-      view = 'home'; await loadSession(); render();
+      btn.disabled = true; setMsg('np-msg', 'Saving your new password…');
+      var ur;
+      try { ur = await sb.auth.updateUser({ password: p1 }); } catch (err) { ur = { error: { message: 'Could not save the password. Request a new reset link and try again.' } }; }
+      if (ur.error) { btn.disabled = false; setMsg('np-msg', ur.error.message, 'err'); return; }
+      // Drop the reset marker from the address bar so a refresh doesn't bring this screen back.
+      try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]type=recovery/, '')); } catch (e) {}
+      setMsg('np-msg', 'Your password has been changed. Taking you to your home page…', 'ok');
+      setTimeout(async function () { view = 'home'; await loadSession(); render(); }, 1500);
       return;
     }
     if (action === 'signout') { await sb.auth.signOut(); view = 'home'; render(); return; }
