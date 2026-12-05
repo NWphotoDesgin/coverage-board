@@ -602,7 +602,7 @@ body.signed-in .who{display:block}
     var body = rows.length ? rows.map(function (x) {
       var details = x.role === 'photographer'
         ? '<b>Portfolio:</b> ' + esc(x.portfolio_url || '—') + '<br><b>Bio:</b> ' + esc(x.bio || '—') + '<br><b>Schools and sports:</b> ' + esc(x.schools_sports || '—')
-        : '<b>School:</b> ' + esc(x.school || '—') + ' · <b>Team:</b> ' + esc(x.team || '—') + '<br><b>School email:</b> ' + esc(x.school_email || '—') + ' · <b>Role:</b> ' + esc(x.coach_role || '—');
+        : '<b>School / team name:</b> ' + esc(x.school || '—') + ' · <b>Team:</b> ' + esc(x.team || '—') + ' · <b>Role:</b> ' + esc(x.coach_role || '—');
       var chip = x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'dark' : 'warn';
       return '<div class="panel"><div class="game-top"><strong style="font-size:17px">' + esc(x.display_name || '(no name)') + '</strong>' +
         '<span><span class="chip">' + esc(ROLE_LABEL[x.role] || x.role) + '</span> <span class="chip ' + chip + '">' + esc(x.status) + '</span></span></div>' +

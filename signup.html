@@ -75,12 +75,10 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
 
     <div id="f-coach" class="extra hidden">
       <p class="note" style="margin:16px 0 0">Coaches are verified before they can claim a team.</p>
-      <label class="f" for="school">School</label>
+      <label class="f" for="school">School / team name</label>
       <input class="t" id="school" placeholder="School name">
       <label class="f" for="team">Team</label>
       <input class="t" id="team" placeholder="e.g. Varsity boys tennis">
-      <label class="f" for="schoolEmail">School email</label>
-      <input class="t" id="schoolEmail" type="email" placeholder="you@school.org">
       <label class="f" for="coachRole">Your role</label>
       <input class="t" id="coachRole" placeholder="e.g. Head coach, athletic director">
     </div>
@@ -130,7 +128,6 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
     if (role === 'coach') {
       if (!val('school')) missing.push('school');
       if (!val('team')) missing.push('team');
-      if (!val('schoolEmail')) missing.push('school email');
       if (!val('coachRole')) missing.push('your role');
     }
     return missing;
@@ -165,9 +162,8 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
     if (role === 'coach') {
       pending.school = document.getElementById('school').value.trim();
       pending.team = document.getElementById('team').value.trim();
-      pending.school_email = document.getElementById('schoolEmail').value.trim();
       pending.coach_role = document.getElementById('coachRole').value.trim();
-      if (!pending.school || !pending.team || !pending.school_email || !pending.coach_role) { msg.textContent = 'Add your school, team, school email, and role.'; return; }
+      if (!pending.school || !pending.team || !pending.coach_role) { msg.textContent = 'Add your school or team name, team, and role.'; return; }
     }
     try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending)); } catch (err) {}
 
