@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign up · Coverage Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--paper:#f4f5f2;--card:#fff;--ink:#15211c;--muted:#56635d;--line:#d7ddd8;--accent:#c8502a}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:24px 18px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:28px 22px}
+.brand{font:700 22px "Newsreader",Georgia,serif;color:var(--ink);text-decoration:none}
 a{color:var(--ink)}
-h1{font-size:30px;margin:12px 0 6px}
+h1{font:700 40px/1.1 "Newsreader",Georgia,serif;letter-spacing:-.015em;margin:12px 0 8px}
 .sub{color:var(--muted);margin:0 0 22px}
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
 .role{position:relative}
@@ -35,7 +37,7 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
 </head>
 <body>
 <div class="wrap">
-  <a href="index.html">← Back to the game board</a>
+  <a class="brand" href="index.html">Coverage Board</a> <span class="note" style="margin-left:10px">· <a href="index.html">Back to the site</a></span>
   <h1>Create your account</h1>
   <p class="sub">Choose how you'll use Coverage Board. We'll email you a sign-in link, so there's no password to remember.</p>
 
