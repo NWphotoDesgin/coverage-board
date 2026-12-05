@@ -190,6 +190,7 @@ nav.tabs button.admin-tab[aria-current="page"]{background:#fff;color:#14201b}
 /* Signed-in look: dark green bar, mint page, signed-in strip */
 body.signed-in{background:#e8f0ea}
 body.signed-in .topbar{background:#14201b;border-bottom-color:#14201b}
+body.signed-in.is-admin .topbar{background:#9b1c1c;border-bottom-color:#7a1414}
 body.signed-in .topbar .brand,body.signed-in nav.tabs button{color:#fff}
 body.signed-in nav.tabs button:hover{background:#26382f}
 body.signed-in nav.tabs button[aria-current="page"]{background:#fff;color:#14201b}
@@ -326,6 +327,7 @@ body.signed-in .who{display:block}
       items.push(['signin', 'Sign in']);
     }
     document.body.classList.toggle('signed-in', !!profile);
+    document.body.classList.toggle('is-admin', !!(profile && profile.is_admin));
     var whoText = document.getElementById('who-text');
     if (whoText) whoText.innerHTML = profile ? 'Signed in as <b>' + esc(profile.display_name || 'Member') + '</b> · ' + esc(profile.role) + (profile.is_admin ? ' · admin' : '') : '';
     nav.innerHTML = items.map(function (i) {
