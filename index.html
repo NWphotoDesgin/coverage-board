@@ -247,6 +247,7 @@ textarea.t{min-height:84px;resize:vertical}
   // ===== Auth and profile =====
   async function loadSession() {
     var s = await sb.auth.getSession();
+    if (!s || !s.data) { renderNav(); return; }
     session = s.data.session;
     profile = null;
     if (session) {
@@ -662,9 +663,15 @@ textarea.t{min-height:84px;resize:vertical}
   }
 
   // ===== Start =====
+  // Show the page right away, then load the signed-in state and redraw.
+  render();
   (async function init() {
-    await loadSession();
-    if (session && profile) view = 'board';
+    try {
+      await loadSession();
+      if (session && profile && view === 'home') view = 'board';
+    } catch (err) {
+      console.error('Session check failed', err);
+    }
     render();
   })();
 })();
