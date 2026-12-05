@@ -822,12 +822,17 @@ body.signed-in .band{display:none}
     var out = '';
     for (var i = 0; i < games.length; i++) {
       var g = games[i];
-      var reqs = await sb.from('requests').select('id,jersey,athlete_first_name,done').eq('game_id', g.id);
+      var reqs = await sb.from('requests').select('id,jersey,athlete_first_name,done,status,family_id').eq('game_id', g.id).order('created_at');
       var shots = await sb.from('team_shots').select('id,label,done').eq('game_id', g.id);
       out += '<div class="panel"><h3>' + esc(g.school) + ' · ' + esc(g.team) + '</h3><p class="meta">' + esc(dateLabel(g.game_date, g.game_time)) + ' · ' + esc(g.location) + '</p>' +
         '<p class="small" style="margin:16px 0 6px;font-weight:600;color:var(--ink-2)">Family requests</p>' +
         ((reqs.data || []).length ? '<ul class="list">' + reqs.data.map(function (q) {
-          return '<li><span><strong>#' + esc(q.jersey) + '</strong> · ' + esc(q.athlete_first_name) + '</span><button class="btn sm ' + (q.done ? 'ok' : 'dark') + '" data-action="done" data-kind="req" data-id="' + q.id + '" data-value="' + (q.done ? '0' : '1') + '">' + (q.done ? 'Shot ✓' : 'Mark shot') + '</button></li>';
+          var st = q.status || 'pending';
+          var stChip = st === 'approved' ? '<span class="chip ok">Approved</span>' : st === 'declined' ? '<span class="chip dark">Declined</span>' : '<span class="chip warn">Needs your approval</span>';
+          var approveBtns = st === 'pending' ? '<button class="btn sm ok" data-action="set-request" data-id="' + q.id + '" data-value="approved">Approve</button> <button class="btn sm ghost" data-action="set-request" data-id="' + q.id + '" data-value="declined">Decline</button> ' : '';
+          var msgBtn = '<button class="btn sm ghost" data-action="open-thread" data-id="' + esc(q.family_id) + '" data-name="Family">Message family</button>';
+          var shotBtn = st === 'declined' ? '' : '<button class="btn sm ' + (q.done ? 'ok' : 'dark') + '" data-action="done" data-kind="req" data-id="' + q.id + '" data-value="' + (q.done ? '0' : '1') + '">' + (q.done ? 'Shot ✓' : 'Mark shot') + '</button>';
+          return '<li><span><strong>#' + esc(q.jersey) + '</strong> · ' + esc(q.athlete_first_name) + ' ' + stChip + '</span><span style="display:flex;gap:8px;flex-wrap:wrap">' + approveBtns + msgBtn + shotBtn + '</span></li>';
         }).join('') + '</ul>' : '<p class="meta">No family requests yet.</p>') +
         ((shots.data || []).length ? '<p class="small" style="margin:16px 0 6px;font-weight:600;color:var(--ink-2)">Team shots</p><ul class="list">' + shots.data.map(function (s) {
           return '<li><span>' + esc(s.label) + '</span><button class="btn sm dark" data-action="done" data-kind="shot" data-id="' + s.id + '" data-value="' + (s.done ? '0' : '1') + '">' + (s.done ? 'Shot ✓' : 'Mark shot') + '</button></li>';
@@ -1218,6 +1223,11 @@ body.signed-in .band{display:none}
       return;
     }
 
+    if (action === 'set-request') {
+      var sr = await sb.rpc('poster_set_request_status', { p_id: btn.getAttribute('data-id'), p_status: btn.getAttribute('data-value') });
+      if (sr.error) { alert(sr.error.message); return; }
+      view = 'shots'; render(); return;
+    }
     if (action === 'request') {
       var id = btn.getAttribute('data-id');
       var jersey = v('j-' + id), first = v('a-' + id);
@@ -1226,7 +1236,7 @@ body.signed-in .band{display:none}
       var rq = await sb.from('requests').insert({ game_id: id, family_id: profile.id, jersey: jersey, athlete_first_name: first });
       btn.disabled = false;
       if (rq.error) { setMsg('g-' + id, rq.error.message, 'err'); return; }
-      await refreshBoard(); setMsg('g-' + id, 'Request sent for #' + jersey + '.', 'ok');
+      await refreshBoard(); setMsg('g-' + id, 'Request sent for #' + jersey + '. The photographer will approve it, and you can message them now.', 'ok');
       return;
     }
     if (action === 'claim') {
