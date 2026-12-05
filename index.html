@@ -762,10 +762,22 @@ body.signed-in .who{display:block}
         '<button class="btn ghost sm" data-action="approve" data-id="' + x.id + '" data-value="pending">Set to pending</button></div>' +
         '<p class="msg" data-msg="' + x.id + '" role="status"></p></div>';
     }
+    var heldRes = await sb.rpc('admin_list_held');
+    var heldList = heldRes.error ? [] : (heldRes.data || []);
+    var kindLabel = { message: 'Message', game: 'Game post', bio: 'Bio' };
+    var heldHtml = heldList.length ? heldList.map(function (h) {
+      var canRelease = h.kind === 'message' || h.kind === 'game';
+      return '<div class="panel"><div class="game-top"><strong>' + esc(kindLabel[h.kind] || h.kind) + ' from ' + esc(h.author_name) + '</strong><span class="chip warn">Held</span></div>' +
+        '<p class="meta" style="white-space:pre-wrap;margin:8px 0">' + esc(h.content) + '</p>' +
+        '<div class="row">' + (canRelease ? '<button class="btn ok sm" data-action="release-held" data-id="' + h.id + '">' + (h.kind === 'game' ? 'Publish' : 'Deliver') + '</button>' : '') +
+        '<button class="btn ghost sm" data-action="dismiss-held" data-id="' + h.id + '">Dismiss</button></div>' +
+        '<p class="msg" data-msg="held-' + h.id + '" role="status"></p></div>';
+    }).join('') : '<div class="empty"><strong>Nothing held</strong>Messages, game posts, and bios with blocked words appear here for review.</div>';
     var waiting = (pend.data || []).map(card).join('') || '<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
     var decided = (done.data || []).map(card).join('') || '<div class="empty"><strong>No approved or rejected accounts yet</strong></div>';
     return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Admin</p><h2>Approvals</h2><p class="sub">Approve or reject photographers and coaches. Change any decision at any time below.</p></div></div>' +
-      '<h3 style="font:600 20px var(--display);margin:8px 0 12px">Waiting for review</h3>' + waiting +
+      '<h3 style="font:600 20px var(--display);margin:8px 0 12px">Held for review</h3>' + heldHtml +
+      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Waiting for review</h3>' + waiting +
       '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Approved and rejected</h3>' + decided + '</div>';
   }
 
@@ -875,6 +887,7 @@ body.signed-in .who{display:block}
       var sent = await sb.rpc('send_message', { p_recipient: peerId, p_body: body });
       btn.disabled = false;
       if (sent.error) { setMsg('msg-status', sent.error.message, 'err'); return; }
+      if (sent.data === 'held') { setMsg('msg-status', 'This message has words we do not allow, so it was held for review and not delivered. You can edit it and send again.', 'err'); return; }
       document.getElementById('msg-body').value = '';
       if (sent.data === 'requested') { setMsg('msg-status', 'Request sent. ' + peerName + ' can accept it under Messages.', 'ok'); return; }
       var el = document.getElementById('thread-list'); if (el) el.innerHTML = await loadThread();
@@ -1019,6 +1032,16 @@ body.signed-in .who{display:block}
       var rp = await sb.rpc('reapply');
       if (rp.error) { btn.disabled = false; setMsg('reapply-msg', rp.error.message, 'err'); return; }
       await loadSession(); render(); return;
+    }
+    if (action === 'release-held' || action === 'dismiss-held') {
+      var hid = btn.getAttribute('data-id');
+      btn.disabled = true;
+      var hr = action === 'release-held'
+        ? await sb.rpc('admin_release_held', { p_id: hid })
+        : await sb.rpc('admin_dismiss_held', { p_id: hid });
+      btn.disabled = false;
+      if (hr.error) { setMsg('held-' + hid, hr.error.message, 'err'); return; }
+      view = 'approvals'; render(); return;
     }
     if (action === 'approve') {
       var up = await sb.from('profiles').update({ status: btn.getAttribute('data-value') }).eq('id', btn.getAttribute('data-id'));
