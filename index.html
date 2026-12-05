@@ -1190,12 +1190,35 @@ body.signed-in .band{display:none}
 
   // ===== Render =====
   var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', packages: 'My packages', profile: 'My profile', find: 'Find photographers', post: 'Post a game', wanted: 'Request coverage', shots: 'My games', gallery: 'Gallery', coach: 'My teams', approvals: 'Admin', account: 'Account' };
+  // ===== Page addresses: each view has its own #/name address (gallery and thread include the id) =====
+  var ROUTED_VIEWS = ['home', 'signin', 'signup', 'newpass', 'board', 'post', 'wanted', 'shots', 'profile', 'find', 'messages', 'thread', 'account', 'approvals', 'packages', 'gallery'];
+  var sessionChecked = false;
+  function applyHash(h) {
+    var m = String(h || '').match(/^#\/([a-z]+)(?:\/([0-9a-f-]{36}))?$/i);
+    if (!m) return false;
+    var name = m[1].toLowerCase(), id = m[2] || null;
+    if (ROUTED_VIEWS.indexOf(name) === -1) return false;
+    if ((name === 'gallery' || name === 'thread') && !id) return false;
+    if (name === 'gallery') galleryGameId = id;
+    if (name === 'thread') { peerId = id; peerName = peerName || 'Member'; }
+    view = name;
+    return true;
+  }
+  function syncHash() {
+    if (!sessionChecked) return;
+    var want = view === 'home' ? '' : (view === 'gallery' && galleryGameId ? '#/gallery/' + galleryGameId : (view === 'thread' && peerId ? '#/thread/' + peerId : '#/' + view));
+    var cur = location.hash.indexOf('#/') === 0 ? location.hash : '';
+    if (cur === want || (!want && !cur)) return;
+    history.pushState(null, '', location.pathname + location.search + want);
+  }
+
   async function render() {
     if (view !== 'thread') stopThreadRefresh();
     renderNav();
     document.title = view === 'home' ? 'Coverage Board' : (TITLE[view] || 'Coverage Board') + ' · Coverage Board';
     var html = '';
     if (!profile && ['home', 'signin', 'signup', 'newpass', 'board'].indexOf(view) === -1) view = 'home';
+    syncHash();
     if (view === 'home') html = profile ? await signedInHomeView() : homeView();
     else if (view === 'signin') html = signinView();
     else if (view === 'newpass') html = newPasswordView();
@@ -1648,9 +1671,15 @@ body.signed-in .band{display:none}
 
   // ===== Start =====
   // A password-reset link carries type=recovery in its hash; show the new-password screen for it.
+  var bootHash = location.hash;
   if (IS_RECOVERY) view = 'newpass';
+  else applyHash(bootHash);
   // Show the page right away, then load the signed-in state and redraw.
   render();
+  window.addEventListener('popstate', function () {
+    if (location.hash.indexOf('#/') === 0) { if (applyHash(location.hash)) render(); }
+    else if (!location.hash && view !== 'home') { view = 'home'; render(); }
+  });
   (async function init() {
     try {
       await loadSession();
@@ -1663,6 +1692,8 @@ body.signed-in .band{display:none}
     } catch (err) {
       console.error('Session check failed', err);
     }
+    sessionChecked = true;
+    if (!IS_RECOVERY) applyHash(bootHash);
     render();
   })();
 })();

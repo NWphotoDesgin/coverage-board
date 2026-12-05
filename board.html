@@ -154,6 +154,27 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 .band-track span{font:500 13px/1 var(--body);text-transform:uppercase;letter-spacing:.12em;white-space:nowrap;padding-right:28px}
 @keyframes band-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion: reduce){.band-track{animation:none}}
+
+/* ===== Game board cards ===== */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;max-width:1320px;margin:0 auto;padding:8px 22px 56px}
+.gcard{background:var(--surface);border:1px dashed var(--border);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.gtop{display:flex;gap:14px;align-items:flex-start}
+.gdate{background:var(--ink);color:#fff;border-radius:10px;text-align:center;padding:9px 0 8px;min-width:64px;flex:none}
+.gdate b{display:block;font:400 26px/1 var(--display)}
+.gdate span{display:block;margin-top:4px;font:500 11px var(--body);letter-spacing:.08em;text-transform:uppercase}
+.gtitle{min-width:0}
+.gtitle h3{margin:0;font-size:20px;line-height:1.1}
+.sub2{color:var(--muted);font-size:14px;margin-top:4px}
+.plan{margin:0;color:var(--ink-2);font-size:13px;line-height:1.4}
+.gfoot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:auto;padding-top:12px;border-top:1px dashed var(--border)}
+.gcard .act{font-size:14px}
+.gcard .act a{font:500 12px var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
+.gcard .bar{width:140px}
+.hero{padding:44px 22px 12px;max-width:1320px;margin:0 auto}
+.tools{max-width:1320px;margin:0 auto;padding:16px 22px}
+.count{font:500 12px var(--body);text-transform:uppercase;letter-spacing:.06em}
+.foot{max-width:1320px;margin:0 auto;padding:20px 22px}
+@media (max-width:640px){.list{grid-template-columns:1fr;padding:8px 14px 40px}}
 </style>
 </head>
 <body>
@@ -244,17 +265,20 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
       (g.photographer_id ? '<br><a href="index.html#msg=' + esc(g.photographer_id) + '&name=' + encodeURIComponent(g.poster_name || 'Poster') + '">Message poster</a>' : '') + report;
   }
   function row(g) {
-    return '<div class="row">' +
-      dateCell(g.game_date, g.game_time) +
-      '<div class="game"><b>' + esc(g.school) + '</b><span>' + esc(g.team) + (g.opponent ? ' vs ' + esc(g.opponent) : '') + '</span>' +
-        (g.plan_wants ? '<small class="plan"><strong>Covering:</strong> ' + esc(g.plan_wants) + '</small>' : '') +
-        (g.plan_provides ? '<small class="plan"><strong>Providing:</strong> ' + esc(g.plan_provides) + '</small>' : '') +
-        (g.packages && g.packages.length ? '<small class="plan"><strong>Packages:</strong> ' + g.packages.map(function (x) { return esc(x.name) + ' (' + esc(money(x.price_cents)) + ')' + (pkgDesc(x) ? ' — ' + esc(pkgDesc(x)) : ''); }).join('; ') + '</small>' : '') + '</div>' +
-      '<div class="where">' + esc(g.location) + '</div>' +
-      posterCell(g) +
-      statusCell(g) +
+    var dt = new Date(g.game_date + 'T' + (g.game_time ? String(g.game_time).slice(0, 5) : '12:00') + ':00');
+    var time = g.game_time ? dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+    var pk = (g.packages && g.packages.length) ? '<p class="plan"><strong>Packages:</strong> ' + g.packages.map(function (x) { return esc(x.name) + ' (' + esc(money(x.price_cents)) + ')' + (pkgDesc(x) ? ' — ' + esc(pkgDesc(x)) : ''); }).join('; ') + '</p>' : '';
+    return '<article class="gcard">' +
+      '<div class="gtop"><div class="gdate"><b>' + dt.getDate() + '</b><span>' + esc(dt.toLocaleDateString(undefined, { month: 'short' })) + '</span></div>' +
+        '<div class="gtitle"><h3>' + esc(g.school) + (g.opponent ? ' vs. ' + esc(g.opponent) : '') + '</h3>' +
+        '<div class="sub2">' + esc(g.team) + (time ? ' · ' + esc(time) : '') + '</div>' +
+        '<div class="sub2">' + esc(g.location || '') + '</div></div></div>' +
+      (g.plan_wants ? '<p class="plan"><strong>Covering:</strong> ' + esc(g.plan_wants) + '</p>' : '') +
+      (g.plan_provides ? '<p class="plan"><strong>Providing:</strong> ' + esc(g.plan_provides) + '</p>' : '') +
+      pk +
+      '<div class="gfoot">' + posterCell(g) + statusCell(g) + '</div>' +
       '<div class="act">' + actionCell(g) + (isAdmin ? '<br><button class="btn ghost sm" data-admin-remove="' + esc(g.id) + '" aria-label="Remove this game" title="Remove this game" style="margin-top:6px">&times; Remove</button>' : '') + '</div>' +
-      '</div>';
+      '</article>';
   }
   function head() {
     return '<div class="head"><div>Date</div><div>Game</div><div>Location</div><div>Posted by</div><div>Status</div><div>Coverage</div></div>';
@@ -273,7 +297,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
         (games.length ? 'Try a different search or filter.' : 'Games appear here as photographers and families post them.') + '</div>';
       return;
     }
-    list.innerHTML = head() + shown.map(row).join('');
+    list.innerHTML = shown.map(row).join('');
   }
 
   document.getElementById('q').addEventListener('input', render);
