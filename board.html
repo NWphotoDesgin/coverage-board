@@ -195,6 +195,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
   var list = document.getElementById('list');
   var countEl = document.getElementById('count');
   var games = [];
+  var isAdmin = false;
   var filter = 'all';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -239,7 +240,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
       '<div class="where">' + esc(g.location) + '</div>' +
       posterCell(g) +
       statusCell(g) +
-      '<div class="act">' + actionCell(g) + '</div>' +
+      '<div class="act">' + actionCell(g) + (isAdmin ? '<br><button class="btn ghost sm" data-admin-remove="' + esc(g.id) + '" aria-label="Remove this game" title="Remove this game" style="margin-top:6px">&times; Remove</button>' : '') + '</div>' +
       '</div>';
   }
   function head() {
@@ -272,6 +273,19 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
   });
 
   document.addEventListener('click', async function (e) {
+    var rm = e.target.closest('[data-admin-remove]');
+    if (rm) {
+      e.preventDefault();
+      if (!isAdmin) return;
+      if (!window.confirm('Remove this game from the board? It will be hidden for everyone.')) return;
+      var gid = rm.getAttribute('data-admin-remove');
+      rm.disabled = true;
+      var rr0 = await sb.rpc('admin_remove_game_post', { p_id: gid });
+      if (rr0.error) { rm.disabled = false; alert(rr0.error.message); return; }
+      games = games.filter(function (g) { return g.id !== gid; });
+      render();
+      return;
+    }
     var a = e.target.closest('[data-report-game]');
     if (!a) return;
     e.preventDefault();
@@ -291,6 +305,10 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
       document.getElementById('count').textContent = '';
       return;
     }
+    sb.from('profiles').select('is_admin').eq('id', s.data.session.user.id).maybeSingle().then(function (pr) {
+      isAdmin = !!(pr.data && pr.data.is_admin);
+      if (isAdmin) render();
+    });
     sb.from('game_board').select('*').order('game_date').order('game_time').then(function (r) {
       if (r.error) { list.innerHTML = '<div class="empty"><strong>Could not load games</strong>Please try again in a moment.</div>'; return; }
       games = r.data || [];

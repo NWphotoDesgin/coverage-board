@@ -873,16 +873,6 @@ body.signed-in .band{display:none}
         '<button class="btn ghost sm" data-action="dismiss-report" data-id="' + r.id + '">Dismiss</button></div>' +
         '<p class="msg" data-msg="rep-' + r.id + '" role="status"></p></div>';
     }).join('') : '<div class="empty"><strong>No reports</strong>Reports from members appear here.</div>';
-    var gamesRes = await sb.rpc('admin_list_games');
-    var gamesList = gamesRes.error ? [] : (gamesRes.data || []);
-    var gamesHtml = gamesList.length ? gamesList.map(function (g) {
-      var when = dateLabel(g.game_date, g.game_time);
-      var label = g.wanted ? 'Coverage wanted' : esc(g.team);
-      return '<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><strong>' + esc(g.school) + '</strong> <span class="meta">' + label + ' · ' + esc(when) + ' · posted by ' + esc(g.poster_name || 'Member') + '</span>' +
-        (g.held ? ' <span class="chip warn">Removed</span>' : '') + '</div><div>' +
-        (g.held ? '' : '<button class="btn dark sm" data-action="remove-post" data-id="' + g.id + '">Remove game</button>') + '</div>' +
-        '<p class="msg" data-msg="post-' + g.id + '" role="status" style="width:100%;margin:0"></p></div>';
-    }).join('') : '<div class="empty"><strong>No games posted</strong></div>';
     var memRes = await sb.rpc('admin_list_members');
     var memList = memRes.error ? [] : (memRes.data || []);
     var memHtml = memList.length ? memList.map(function (m) {
@@ -901,8 +891,7 @@ body.signed-in .band{display:none}
       '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Held for review</h3>' + heldHtml +
       '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Waiting for review</h3>' + waiting +
       '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Approved and rejected</h3>' + decided +
-      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Game posts</h3><p class="sub">Removing a game hides it from the board. It is kept in the database.</p>' + gamesHtml +
-      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Admins</h3><p class="sub">Admins can approve members, review held items and reports, and manage other admins.</p>' + memHtml + '</div>';
+            '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Admins</h3><p class="sub">Admins can approve members, review held items and reports, and manage other admins.</p>' + memHtml + '</div>';
   }
 
   // ===== Account =====
@@ -1241,15 +1230,6 @@ body.signed-in .band{display:none}
       btn.textContent = 'Reported';
       btn.disabled = true;
       return;
-    }
-    if (action === 'remove-post') {
-      var pid = btn.getAttribute('data-id');
-      if (!window.confirm('Remove this game from the board?')) return;
-      btn.disabled = true;
-      var pr = await sb.rpc('admin_remove_game_post', { p_id: pid });
-      btn.disabled = false;
-      if (pr.error) { setMsg('post-' + pid, pr.error.message, 'err'); return; }
-      view = 'approvals'; render(); return;
     }
     if (action === 'set-admin') {
       var target = btn.getAttribute('data-id');
