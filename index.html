@@ -262,7 +262,7 @@ body.signed-in .who{display:block}
 
   // ===== Helpers =====
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(c) { return !c ? 'Free' : '$' + (c / 100).toFixed(0) + ' per family'; }
+  function money(c) { return !c ? 'Free' : '$' + (c / 100).toFixed(0) + ' per athlete'; }
   function initials(name) { return (name || '?').split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
   function dateLabel(d, t) {
     var dt = new Date(d + 'T' + (t || '12:00') + ':00');
