@@ -474,6 +474,17 @@ body.signed-in .who{display:block}
     var r = await sb.rpc('list_people');
     if (r.error) return '<div class="wrap"><div class="empty"><strong>Could not load people</strong>' + esc(r.error.message) + '</div></div>';
     var people = r.data || [];
+    var rq = await sb.rpc('list_message_requests');
+    var reqs = rq.error ? [] : (rq.data || []);
+    var incoming = reqs.filter(function (x) { return x.direction === 'incoming'; });
+    var outgoing = reqs.filter(function (x) { return x.direction === 'outgoing'; });
+    var reqHtml = (incoming.length ? '<section class="panel" style="margin:0 0 16px"><p class="eyebrow" style="margin-bottom:10px">Message requests</p>' + incoming.map(function (x) {
+        return '<div class="dash-row" style="align-items:flex-start"><div style="max-width:70%"><strong>' + esc(x.other_name || 'Member') + '</strong> <span class="meta">' + esc(ROLE_LABEL[x.other_role] || x.other_role) + '</span><p style="margin:6px 0 0;white-space:pre-wrap">' + esc(x.body) + '</p></div>' +
+          '<div class="row"><button class="btn sm" data-action="respond-request" data-id="' + esc(x.id) + '" data-accept="true">Accept</button><button class="btn sm ghost" data-action="respond-request" data-id="' + esc(x.id) + '" data-accept="false">Decline</button></div></div>';
+      }).join('') + '<p class="msg" data-msg="req-msg" role="status"></p></section>' : '') +
+      (outgoing.length ? '<section class="panel" style="margin:0 0 16px"><p class="eyebrow" style="margin-bottom:8px">Waiting for a reply</p>' + outgoing.map(function (x) {
+        return '<p class="meta" style="margin:4px 0">Request sent to <strong style="color:var(--ink)">' + esc(x.other_name || 'Member') + '</strong></p>';
+      }).join('') + '</section>' : '');
     var rows = people.length ? people.map(function (x) {
       var label = x.role === 'photographer' ? 'Photographer' : x.role === 'coach' ? 'Coach' : 'Parent or family';
       var where = [x.school, x.team].filter(Boolean).join(' · ');
@@ -482,7 +493,7 @@ body.signed-in .who{display:block}
     }).join('') : '<p class="sub" style="margin:0">No conversations yet. Enter someone\'s 10-digit code below to start one.</p>';
     return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Messages</p><h2>Your conversations</h2><p class="sub">Find someone with their 10-digit code from their account page.</p></div></div>' +
       '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="code-find" inputmode="numeric" maxlength="10" placeholder="10-digit code" style="max-width:240px"><button class="btn" data-action="find-code">Message</button></div><p class="msg" data-msg="code-msg" role="status"></p></div>' +
-      '<section class="dash-next">' + rows + '</section></div>';
+      reqHtml + '<section class="dash-next">' + rows + '</section></div>';
   }
   function bubble(m) {
     var mine = m.sender_id === session.user.id;
@@ -504,7 +515,7 @@ body.signed-in .who{display:block}
       '<button class="btn ghost sm" data-go="messages">All messages</button></div>' +
       '<div class="panel" style="min-height:300px;max-height:60vh;overflow:auto"><div id="thread-list">' + listHtml + '</div></div>' +
       '<div class="panel" style="margin-top:12px"><textarea class="t" id="msg-body" rows="3" maxlength="2000" placeholder="Write a message"></textarea>' +
-      '<div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn" data-action="send-msg">Send</button></div>' +
+      '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><p class="meta" style="margin:0">If you are not connected yet, this sends a message request they can accept or decline.</p><button class="btn" data-action="send-msg">Send</button></div>' +
       '<p class="msg" data-msg="msg-status" role="status"></p></div></div>';
   }
   function startThreadRefresh() {
@@ -579,6 +590,9 @@ body.signed-in .who{display:block}
     } else if (!profile) {
       actions = '<div class="box"><button class="btn ghost sm" data-go="signin" style="align-self:flex-start">Sign in to request coverage</button></div>';
     }
+    var msgPoster = (profile && isApproved() && g.photographer_id && g.photographer_id !== session.user.id) ?
+      '<div class="box"><button class="btn ghost sm" data-action="open-thread" data-id="' + esc(g.photographer_id) + '" data-name="' + esc(g.poster_name || 'Poster') + '" style="align-self:flex-start">Message poster</button></div>' : '';
+    actions = actions + msgPoster;
     return '<article class="game">' + postedByBanner(g) +
       '<div class="game-top">' + roleChip(g) + (g.wanted ? '' : '<span class="chip">' + esc(g.team) + '</span>') + '</div>' +
       '<div><h3>' + esc(g.school) + '</h3><p class="meta" style="margin-top:2px">' + esc(g.team) + '</p></div>' +
@@ -858,12 +872,21 @@ body.signed-in .who{display:block}
       var body = (document.getElementById('msg-body').value || '').trim();
       if (!body) { setMsg('msg-status', 'Write a message first.', 'err'); return; }
       btn.disabled = true;
-      var ins = await sb.from('messages').insert({ sender_id: session.user.id, recipient_id: peerId, body: body });
+      var sent = await sb.rpc('send_message', { p_recipient: peerId, p_body: body });
       btn.disabled = false;
-      if (ins.error) { setMsg('msg-status', ins.error.message, 'err'); return; }
+      if (sent.error) { setMsg('msg-status', sent.error.message, 'err'); return; }
       document.getElementById('msg-body').value = '';
+      if (sent.data === 'requested') { setMsg('msg-status', 'Request sent. ' + peerName + ' can accept it under Messages.', 'ok'); return; }
       var el = document.getElementById('thread-list'); if (el) el.innerHTML = await loadThread();
       return;
+    }
+    if (action === 'respond-request') {
+      var accept = btn.getAttribute('data-accept') === 'true';
+      btn.disabled = true;
+      var rr = await sb.rpc('respond_message_request', { p_id: btn.getAttribute('data-id'), p_accept: accept });
+      btn.disabled = false;
+      if (rr.error) { setMsg('req-msg', rr.error.message, 'err'); return; }
+      view = 'messages'; render(); return;
     }
     if (action === 'forgot') {
       var fe = v('si-email');
