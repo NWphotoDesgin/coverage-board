@@ -877,11 +877,15 @@ body.signed-in .band{display:none}
     var memList = memRes.error ? [] : (memRes.data || []);
     var memHtml = memList.length ? memList.map(function (m) {
       var roleLabel = m.role ? m.role.charAt(0).toUpperCase() + m.role.slice(1) : 'No role';
-      var btnHtml = m.is_admin
+      var adminBtn = m.is_admin
         ? (m.id === session.user.id ? '<span class="chip dark">You</span>' : '<button class="btn ghost sm" data-action="set-admin" data-id="' + m.id + '" data-value="false">Remove admin</button>')
         : '<button class="btn sm" data-action="set-admin" data-id="' + m.id + '" data-value="true">Make admin</button>';
+      var banBtn = (m.id === session.user.id || m.is_admin) ? '' :
+        (m.banned ? '<button class="btn ghost sm" data-action="set-banned" data-id="' + m.id + '" data-value="false">Unban</button>'
+                  : '<button class="btn dark sm" data-action="set-banned" data-id="' + m.id + '" data-value="true">Ban</button>');
+      var btnHtml = adminBtn + ' ' + banBtn;
       return '<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><strong>' + esc(m.display_name) + '</strong> <span class="meta">' + esc(roleLabel) + ' · ' + esc(m.status || '') + '</span>' +
-        (m.is_admin ? ' <span class="chip">Admin</span>' : '') + '</div><div>' + btnHtml + '</div>' +
+        (m.is_admin ? ' <span class="chip">Admin</span>' : '') + (m.banned ? ' <span class="chip dark">Banned</span>' : '') + '</div><div>' + btnHtml + '</div>' +
         '<p class="msg" data-msg="admin-' + m.id + '" role="status" style="width:100%;margin:0"></p></div>';
     }).join('') : '<div class="empty"><strong>No members yet</strong></div>';
     var waiting = (pend.data || []).map(card).join('') ||'<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
@@ -1242,6 +1246,16 @@ body.signed-in .band{display:none}
       btn.textContent = 'Reported';
       btn.disabled = true;
       return;
+    }
+    if (action === 'set-banned') {
+      var bt = btn.getAttribute('data-id');
+      var doBan = btn.getAttribute('data-value') === 'true';
+      if (doBan && !window.confirm('Ban this member? They will lose access to posting, claiming, and messaging.')) return;
+      btn.disabled = true;
+      var br = await sb.rpc('admin_set_banned', { p_id: bt, p_value: doBan });
+      btn.disabled = false;
+      if (br.error) { setMsg('admin-' + bt, br.error.message, 'err'); return; }
+      view = 'approvals'; render(); return;
     }
     if (action === 'set-admin') {
       var target = btn.getAttribute('data-id');
