@@ -182,6 +182,9 @@ textarea.t{min-height:84px;resize:vertical}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
+/* Admin tab, pinned to the right of the nav */
+nav.tabs button.admin-tab{margin-left:auto;background:var(--accent);color:#fff;font-weight:600}
+nav.tabs button.admin-tab[aria-current="page"]{background:#fff;color:#14201b}
 /* Signed-in look: dark green bar, mint page, signed-in strip */
 body.signed-in{background:#e8f0ea}
 body.signed-in .topbar{background:#14201b;border-bottom-color:#14201b}
@@ -312,7 +315,6 @@ body.signed-in .who{display:block}
   function renderNav() {
     var items = [['home', 'Home'], ['board', 'Game board']];
     if (profile) {
-      if (profile.is_admin) items.push(['approvals', 'Approvals']);
       if (profile.role === 'photographer') items.push(['post', 'Post a game'], ['shots', 'Shot list']);
       if (profile.role === 'coach') items.push(['coach', 'My teams']);
       if (profile.role === 'coach' || profile.role === 'family') items.push(['wanted', 'Request coverage']);
@@ -326,7 +328,8 @@ body.signed-in .who{display:block}
     if (whoText) whoText.innerHTML = profile ? 'Signed in as <b>' + esc(profile.display_name || 'Member') + '</b> · ' + esc(profile.role) + (profile.is_admin ? ' · admin' : '') : '';
     nav.innerHTML = items.map(function (i) {
       return '<button data-go="' + i[0] + '" aria-current="' + (view === i[0] ? 'page' : 'false') + '">' + esc(i[1]) + '</button>';
-    }).join('') + (profile ? '' : '<button class="cta" data-go="signup" aria-current="' + (view === 'signup' ? 'page' : 'false') + '">Create account</button>');
+    }).join('') + (profile ? '' : '<button class="cta" data-go="signup" aria-current="' + (view === 'signup' ? 'page' : 'false') + '">Create account</button>') +
+    (profile && profile.is_admin ? '<button class="admin-tab" data-go="approvals" aria-current="' + (view === 'approvals' ? 'page' : 'false') + '">Admin</button>' : '');
   }
 
   // ===== Signed-in home =====
@@ -348,7 +351,7 @@ body.signed-in .who{display:block}
     if (profile.role === 'family') {
       card('wanted', 'Request coverage', 'Request coverage for your athlete by jersey number.');
     }
-    if (profile.is_admin) card('approvals', 'Approvals', 'Review photographer and coach sign-ups.');
+    if (profile.is_admin) card('approvals', 'Admin', 'Approve or reject new photographer and coach sign-ups.');
     card('account', 'Your account', 'Profile and sign out.');
     var rows = upcoming.length ? upcoming.map(function (g) {
       var d = new Date(g.game_date + 'T' + (g.game_time || '12:00') + ':00');
@@ -646,7 +649,7 @@ body.signed-in .who{display:block}
 
   // ===== Admin: approvals =====
   async function approvalsView() {
-    var r = await sb.from('profiles').select('id,role,display_name,status,bio,portfolio_url,schools_sports,school,team,school_email,coach_role').neq('role', 'family').order('created_at');
+    var r = await sb.from('profiles').select('id,role,display_name,status,bio,portfolio_url,schools_sports,school,team,school_email,coach_role').neq('role', 'family').eq('status', 'pending').order('created_at');
     if (r.error) return '<div class="empty">Could not load: ' + esc(r.error.message) + '</div>';
     var rows = r.data || [];
     var body = rows.length ? rows.map(function (x) {
@@ -687,7 +690,7 @@ body.signed-in .who{display:block}
   }
 
   // ===== Render =====
-  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', post: 'Post a game', wanted: 'Request coverage', shots: 'Shot list', coach: 'My teams', approvals: 'Approvals', account: 'Account' };
+  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', post: 'Post a game', wanted: 'Request coverage', shots: 'Shot list', coach: 'My teams', approvals: 'Admin', account: 'Account' };
   async function render() {
     if (view !== 'thread') stopThreadRefresh();
     renderNav();
