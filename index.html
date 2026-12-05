@@ -873,13 +873,25 @@ body.signed-in .band{display:none}
         '<button class="btn ghost sm" data-action="dismiss-report" data-id="' + r.id + '">Dismiss</button></div>' +
         '<p class="msg" data-msg="rep-' + r.id + '" role="status"></p></div>';
     }).join('') : '<div class="empty"><strong>No reports</strong>Reports from members appear here.</div>';
+    var memRes = await sb.rpc('admin_list_members');
+    var memList = memRes.error ? [] : (memRes.data || []);
+    var memHtml = memList.length ? memList.map(function (m) {
+      var roleLabel = m.role ? m.role.charAt(0).toUpperCase() + m.role.slice(1) : 'No role';
+      var btnHtml = m.is_admin
+        ? (m.id === session.user.id ? '<span class="chip dark">You</span>' : '<button class="btn ghost sm" data-action="set-admin" data-id="' + m.id + '" data-value="false">Remove admin</button>')
+        : '<button class="btn sm" data-action="set-admin" data-id="' + m.id + '" data-value="true">Make admin</button>';
+      return '<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><strong>' + esc(m.display_name) + '</strong> <span class="meta">' + esc(roleLabel) + ' · ' + esc(m.status || '') + '</span>' +
+        (m.is_admin ? ' <span class="chip">Admin</span>' : '') + '</div><div>' + btnHtml + '</div>' +
+        '<p class="msg" data-msg="admin-' + m.id + '" role="status" style="width:100%;margin:0"></p></div>';
+    }).join('') : '<div class="empty"><strong>No members yet</strong></div>';
     var waiting = (pend.data || []).map(card).join('') ||'<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
     var decided = (done.data || []).map(card).join('') || '<div class="empty"><strong>No approved or rejected accounts yet</strong></div>';
     return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Admin</p><h2>Approvals</h2><p class="sub">Approve or reject photographers and coaches. Change any decision at any time below.</p></div></div>' +
       '<h3 style="font:600 20px var(--display);margin:8px 0 12px">Reported</h3>' + repHtml +
       '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Held for review</h3>' + heldHtml +
       '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Waiting for review</h3>' + waiting +
-      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Approved and rejected</h3>' + decided + '</div>';
+      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Approved and rejected</h3>' + decided +
+      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Admins</h3><p class="sub">Admins can approve members, review held items and reports, and manage other admins.</p>' + memHtml + '</div>';
   }
 
   // ===== Account =====
@@ -1214,6 +1226,16 @@ body.signed-in .band{display:none}
       btn.textContent = 'Reported';
       btn.disabled = true;
       return;
+    }
+    if (action === 'set-admin') {
+      var target = btn.getAttribute('data-id');
+      var makeAdmin = btn.getAttribute('data-value') === 'true';
+      if (!makeAdmin && !window.confirm('Remove admin access for this member?')) return;
+      btn.disabled = true;
+      var sa = await sb.rpc('admin_set_admin', { p_id: target, p_value: makeAdmin });
+      btn.disabled = false;
+      if (sa.error) { setMsg('admin-' + target, sa.error.message, 'err'); return; }
+      view = 'approvals'; render(); return;
     }
     if (action === 'remove-game' || action === 'dismiss-report') {
       var rep = btn.getAttribute('data-id');
