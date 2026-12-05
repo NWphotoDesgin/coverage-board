@@ -4,840 +4,218 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coverage Board</title>
+<meta name="description" content="Coverage Board connects sports photographers, coaches and families around upcoming games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --navy: #14274e; --navy-2: #1f3a6e; --accent: #e0a526; --bg: #f4f6fa; --card: #ffffff;
-    --ink: #1b2233; --muted: #6b7280; --line: #e6e9f0; --good: #15803d; --bad: #b91c1c;
-    --radius: 14px; --shadow: 0 6px 24px rgba(20,39,78,.08);
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
-  button, input, select, textarea { font: inherit; }
-  .hidden { display: none !important; }
-
-  /* Auth */
-  #auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; background:
-    radial-gradient(1200px 600px at 10% -10%, #2d4f8f 0%, transparent 60%),
-    linear-gradient(160deg, var(--navy) 0%, #0b1a38 100%); }
-  .auth-card { width: 100%; max-width: 420px; background: var(--card); border-radius: 18px; padding: 32px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: var(--navy); margin-bottom: 4px; }
-  .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(224,165,38,.2); }
-  .auth-card h1 { font-size: 22px; margin: 14px 0 4px; }
-  .auth-card p.sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
-  .seg { display: flex; background: #eef1f7; border-radius: 10px; padding: 4px; margin-bottom: 18px; }
-  .seg button { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 8px; cursor: pointer; color: var(--muted); font-weight: 600; }
-  .seg button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  label.f { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
-  input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=time], input[type=search], select, textarea {
-    width: 100%; padding: 11px 12px; border: 1px solid #d7dce6; border-radius: 10px; background: #fff; color: var(--ink); }
-  input:focus, select:focus, textarea:focus { outline: 2px solid var(--navy-2); outline-offset: 0; border-color: transparent; }
-  .btn { border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 700; cursor: pointer; transition: transform .05s, background .2s; }
-  .btn:active { transform: translateY(1px); }
-  .btn-primary { background: var(--navy); color: #fff; }
-  .btn-primary:hover { background: var(--navy-2); }
-  .btn-accent { background: var(--accent); color: #241a00; }
-  .btn-ghost { background: #eef1f7; color: var(--navy); }
-  .btn-ghost:hover { background: #e2e7f1; }
-  .btn-danger { background: #fde8e8; color: var(--bad); }
-  .btn-block { width: 100%; margin-top: 16px; }
-  .btn-sm { padding: 7px 11px; font-size: 13px; }
-  .msg { font-size: 13px; min-height: 18px; margin-top: 10px; }
-  .msg.err { color: var(--bad); } .msg.ok { color: var(--good); }
-  .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; margin: 18px 0 12px; }
-  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-
-  /* App shell */
-  header.top { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%); color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  header.top .brand { color: #fff; margin: 0; font-size: 18px; }
-  .who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 14px; }
-  .pill-role { background: rgba(255,255,255,.14); padding: 4px 10px; border-radius: 999px; font-size: 12px; text-transform: capitalize; }
-  nav.tabs { display: flex; gap: 6px; padding: 0 24px; background: #fff; border-bottom: 1px solid var(--line); overflow-x: auto; position: sticky; top: 0; z-index: 5; }
-  nav.tabs button { border: 0; background: none; padding: 14px 12px; color: var(--muted); font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
-  nav.tabs button.on { color: var(--navy); border-bottom-color: var(--accent); }
-  main { max-width: 1040px; margin: 24px auto; padding: 0 20px 48px; }
-  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  .card { background: var(--card); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
-  .card.wide { grid-column: 1 / -1; }
-  .card h2 { font-size: 17px; margin: 0 0 4px; }
-  .card .hint { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
-  .stat { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-  .stat div { flex: 1; min-width: 110px; background: #f7f9fc; border-radius: 10px; padding: 12px; }
-  .stat b { display: block; font-size: 22px; color: var(--navy); }
-  .stat span { font-size: 12px; color: var(--muted); }
-  .privacy { background: #eef4ff; color: #2c4a7a; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); }
-  td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  tr:last-child td { border-bottom: 0; }
-  .empty { color: var(--muted); font-size: 14px; padding: 12px 0; }
-  .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-  .tag.unclaimed, .tag.requested { background: #fde8e8; color: var(--bad); }
-  .tag.posted { background: #fff4d6; color: #8a5a00; }
-  .tag.booked, .tag.delivered { background: #dcfce7; color: var(--good); }
-  .tag.wanted { background: #e0ecff; color: #1d4ed8; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .row > * { flex: 0 0 auto; }
-  .row input[type=number] { width: 110px; }
-  .alert { padding: 10px 12px; border-radius: 10px; background: #f0f5ff; border-left: 4px solid var(--navy-2); margin-bottom: 8px; font-size: 14px; }
-  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); cursor: pointer; }
-  .search { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-  .search input { flex: 1; min-width: 160px; }
-  footer.note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
-  @media (max-width: 640px) { .who { margin-left: 0; width: 100%; } .card { padding: 16px; } }
+:root {
+  --paper: #f4f5f2;
+  --card: #ffffff;
+  --ink: #15211c;
+  --muted: #56635d;
+  --line: #d7ddd8;
+  --accent: #c8502a;
+  --accent-ink: #ffffff;
+  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+header.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; gap: 16px; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.01em; }
+nav a { color: var(--ink); text-decoration: none; margin-left: 20px; font-weight: 500; font-size: 15px; }
+nav a:hover, nav a:focus-visible { text-decoration: underline; outline: none; }
+.hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; padding: 56px 0 72px; }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(38px, 5.2vw, 58px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 20px; text-wrap: balance; }
+.lede { font-size: 19px; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+.btn { display: inline-block; background: var(--accent); color: var(--accent-ink); padding: 13px 22px; border-radius: 6px; text-decoration: none; font-weight: 600; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.btn:hover { filter: brightness(0.94); }
+.btn:focus-visible, input:focus-visible, nav a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); margin-left: 10px; }
+.game-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px; box-shadow: 0 1px 0 rgba(0,0,0,0.03), 0 12px 30px -18px rgba(21,33,28,0.35); }
+.game-card .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); padding: 3px 8px; border-radius: 4px; margin-bottom: 14px; }
+.game-card h3 { font-family: var(--display); font-size: 24px; margin: 0 0 4px; line-height: 1.2; }
+.game-card .meta { color: var(--muted); font-size: 15px; margin: 0 0 16px; }
+.notice { background: #f7efe9; border-left: 3px solid var(--accent); padding: 12px 14px; font-size: 15px; border-radius: 4px; margin: 0 0 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 14px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
+section { padding: 56px 0; border-top: 1px solid var(--line); }
+h2 { font-family: var(--display); font-size: clamp(28px, 3.4vw, 38px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0 0 32px; max-width: 40em; }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.col { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
+.col h3 { font-size: 18px; margin: 0 0 10px; font-weight: 700; }
+.col ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.col li { margin-bottom: 8px; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: s; list-style: none; padding: 0; margin: 0; }
+.steps li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; counter-increment: s; }
+.steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+.steps strong { display: block; margin-bottom: 4px; }
+.steps span { color: var(--muted); font-size: 15px; }
+.example { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+.example blockquote { margin: 0; padding: 22px 24px; background: var(--ink); color: #eef2ef; border-radius: 10px; font-family: var(--display); font-size: 22px; line-height: 1.4; }
+.example p { color: var(--muted); margin: 0 0 14px; }
+.shot-list { display: grid; gap: 10px; margin-top: 16px; }
+.shot { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 15px; }
+.shot button { font: inherit; font-size: 14px; background: var(--ink); color: #fff; border: 0; border-radius: 5px; padding: 7px 12px; cursor: pointer; }
+.shot button[aria-pressed="true"] { background: var(--accent); }
+.shot button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.signup { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 28px; }
+form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+input[type="text"], input[type="email"] { flex: 1 1 220px; font: inherit; padding: 12px 14px; border: 1px solid #b9c3bd; border-radius: 6px; background: #fff; color: var(--ink); }
+#status { margin-top: 12px; font-size: 15px; color: var(--muted); min-height: 1.4em; }
+footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 14px; }
+@media (max-width: 860px) { .hero, .example { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .steps { grid-template-columns: 1fr; } .btn.ghost { margin-left: 0; margin-top: 10px; } nav a { margin-left: 14px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-
-<!-- AUTH -->
-<section id="auth">
-  <div class="auth-card">
-    <div class="brand"><span class="brand-dot"></span> Coverage Board</div>
-    <h1 id="authTitle">Welcome back</h1>
-    <p class="sub" id="authSub">Sign in to manage coverage for your games.</p>
-
-    <div class="seg">
-      <button id="tabLogin" class="on">Sign in</button>
-      <button id="tabSignup">Create account</button>
-    </div>
-
-    <div id="signupFields" class="hidden">
-      <label class="f" for="name">Full name</label>
-      <input type="text" id="name" autocomplete="name">
-      <label class="f" for="role">I am a</label>
-      <select id="role">
-        <option value="parent">Parent / guardian</option>
-        <option value="athlete">Athlete</option>
-        <option value="coach">Coach</option>
-        <option value="photographer">Photographer</option>
-      </select>
-      <div id="jerseyWrap" class="hidden">
-        <label class="f" for="jersey">My jersey number</label>
-        <input type="text" id="jersey" inputmode="numeric" maxlength="3" placeholder="e.g. 12">
-      </div>
-    </div>
-
-    <label class="f" for="email">Email</label>
-    <input type="email" id="email" autocomplete="username">
-    <label class="f" for="password">Password</label>
-    <input type="password" id="password" autocomplete="current-password">
-
-    <button class="btn btn-primary btn-block" id="submitAuth">Sign in</button>
-    <div class="msg" id="authMsg"></div>
-
-    <div class="divider">or try a demo account</div>
-    <div class="row" style="justify-content:center">
-      <button class="btn btn-ghost btn-sm" data-demo="coach">Coach</button>
-      <button class="btn btn-ghost btn-sm" data-demo="parent">Parent</button>
-      <button class="btn btn-ghost btn-sm" data-demo="athlete">Athlete</button>
-      <button class="btn btn-ghost btn-sm" data-demo="photographer">Photographer</button>
-    </div>
-    <p class="sub" style="text-align:center;margin:10px 0 0;font-size:12px">Demo password: demo1234. Accounts are stored in this browser only.</p>
-  </div>
-</section>
-
-<!-- APP -->
-<div id="app" class="hidden">
+<div class="wrap">
   <header class="top">
-    <div class="brand"><span class="brand-dot"></span> Coverage Board</div>
-    <div class="who">
-      <span id="whoName"></span>
-      <span class="pill-role" id="whoRole"></span>
-      <button class="btn btn-ghost btn-sm" id="logout">Sign out</button>
-    </div>
+    <div class="brand">Coverage Board</div>
+    <nav aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#signup">Join</a>
+    </nav>
   </header>
-  <nav class="tabs" id="tabs"></nav>
 
   <main>
-    <!-- COACH -->
-    <div id="v-coach" class="view hidden">
-      <div class="grid">
-        <section class="card wide">
-          <h2>Team schedule</h2>
-          <p class="hint">Paste a CSV: date,time,opponent,location,home_or_away (YYYY-MM-DD, 24h times).</p>
-          <textarea id="csv" rows="5" style="font-family:ui-monospace,monospace;font-size:13px">date,time,opponent,location,home_or_away
-2027-03-12,16:00,Stevenson,Barrington HS,home
-2027-03-14,17:30,Lake Zurich,Lake Zurich HS,away
-2027-03-16,16:00,Hersey,Hersey HS,home</textarea>
-          <div class="row" style="margin-top:10px">
-            <button class="btn btn-primary btn-sm" id="import">Import schedule</button>
-            <button class="btn btn-ghost btn-sm" id="download">Download calendar (.ics)</button>
-            <span class="msg err" id="importErrors"></span>
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Sports photo coverage, on one board</p>
+        <h1>Know who is shooting your game before tip-off.</h1>
+        <p class="lede">Photographers post the games they plan to cover. Coaches claim their teams. Families request photos of their athlete by jersey number and get the gallery afterward.</p>
+        <a class="btn" href="#signup">Get early access</a>
+        <a class="btn ghost" href="#how">See how it works</a>
+      </div>
+      <aside class="game-card" aria-label="Example game listing">
+        <span class="tag">Coverage posted</span>
+        <h3>Barrington vs. Fremd</h3>
+        <p class="meta">Friday, 7:00 PM · Barrington High School</p>
+        <div class="notice">Northwest Photography will cover this game. 8 athletes available for requests.</div>
+        <div class="chips">
+          <span class="chip">Varsity</span>
+          <span class="chip">Senior night</span>
+          <span class="chip">Jerseys 4, 12, 23</span>
+        </div>
+      </aside>
+    </div>
+
+    <section id="how">
+      <h2>How a game gets covered</h2>
+      <p class="sub">One board connects the people who already talk about the game: photographers, coaches and families.</p>
+      <ol class="steps">
+        <li><strong>Photographer posts</strong><span>Games they plan to cover, with portfolio, pricing and athlete capacity.</span></li>
+        <li><strong>Coach gets notified</strong><span>A claimed team hears when its game is posted.</span></li>
+        <li><strong>Link goes to the group chat</strong><span>One tap shares the game with the player or parent chat.</span></li>
+        <li><strong>Families request coverage</strong><span>Parents book by jersey number and receive their gallery afterward.</span></li>
+      </ol>
+    </section>
+
+    <section id="features">
+      <h2>Built for all three groups</h2>
+      <p class="sub">The first version focuses on the game board and the shared link. Everything else builds on that.</p>
+      <div class="cols">
+        <article class="col">
+          <h3>For photographers</h3>
+          <ul>
+            <li>Post upcoming games with portfolio and pricing</li>
+            <li>Get a game-day shot list</li>
+            <li>Deliver galleries to families</li>
+          </ul>
+        </article>
+        <article class="col">
+          <h3>For coaches</h3>
+          <ul>
+            <li>Claim the team and follow its schedule</li>
+            <li>Request team photos like senior night or a huddle</li>
+            <li>Post "coverage wanted" for games no one has claimed</li>
+          </ul>
+        </article>
+        <article class="col">
+          <h3>For families</h3>
+          <ul>
+            <li>See the photographer's work before booking</li>
+            <li>Request coverage by jersey number</li>
+            <li>Find the gallery in one place after the game</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>A senior night, start to finish</h2>
+      <div class="example">
+        <div>
+          <p>A Barrington coach gets a notification that Northwest Photography will be at Friday's game. They tap a request for senior-night photos, then share it with the team.</p>
+          <p>Parents book coverage for their athletes. The coach gets the ceremony photographed without arranging a separate shoot.</p>
+          <div class="shot-list" role="group" aria-label="Choose a shot request">
+            <div class="shot"><span>Senior-night ceremony</span><button type="button" aria-pressed="false" data-shot>Request</button></div>
+            <div class="shot"><span>Team huddle</span><button type="button" aria-pressed="false" data-shot>Request</button></div>
+            <div class="shot"><span>Player milestone</span><button type="button" aria-pressed="false" data-shot>Request</button></div>
           </div>
-          <div id="schedule" style="margin-top:12px"></div>
-        </section>
-
-        <section class="card wide">
-          <h2>Coverage summary</h2>
-          <p class="privacy">Counts only. Photos, athlete names and jersey numbers stay with families and the photographer.</p>
-          <div id="coachSummary"></div>
-        </section>
-
-        <section class="card">
-          <h2>Post “coverage wanted”</h2>
-          <p class="hint">Shows on the public board so local photographers can respond.</p>
-          <div class="row">
-            <select id="wantedGame" style="flex:1"></select>
-            <button class="btn btn-accent btn-sm" id="postWanted">Post</button>
-          </div>
-          <div class="msg ok" id="wantedMsg"></div>
-        </section>
-
-        <section class="card">
-          <h2>Alerts</h2>
-          <p class="hint">When a photographer posts one of your team’s games.</p>
-          <div id="alerts"></div>
-        </section>
+        </div>
+        <blockquote>"The coach gets the senior ceremony photographed without coordinating a separate shoot."</blockquote>
       </div>
-    </div>
+    </section>
 
-    <!-- PARENT -->
-    <div id="v-parent" class="view hidden">
-      <div class="grid">
-        <section class="card wide">
-          <h2>Games with coverage</h2>
-          <p class="hint">Request coverage for your athlete by jersey number.</p>
-          <div id="parentGames"></div>
-          <div class="msg err" id="parentError"></div>
-        </section>
-        <section class="card wide">
-          <h2>My requests and galleries</h2>
-          <p class="hint">Galleries are only visible to you. Share one with your athlete if you choose.</p>
-          <div id="parentRequests"></div>
-        </section>
+    <section id="signup">
+      <h2>Get early access</h2>
+      <p class="sub">Tell us your role and we will send one email when the board opens in your area.</p>
+      <div class="signup">
+        <!-- To collect sign-ups, paste your form endpoint (Google Form, Tally, Formspree, etc.) below. -->
+        <form id="join" action="" method="post">
+          <input type="text" id="name" name="name" placeholder="Your name" aria-label="Your name" autocomplete="name">
+          <input type="email" id="email" name="email" placeholder="Email address" aria-label="Email address" autocomplete="email" required>
+          <button class="btn" type="submit">Join the list</button>
+        </form>
+        <div id="status" role="status" aria-live="polite"></div>
       </div>
-    </div>
-
-    <!-- ATHLETE -->
-    <div id="v-athlete" class="view hidden">
-      <div class="grid">
-        <section class="card wide">
-          <h2>My galleries</h2>
-          <p class="hint">Only galleries your parent chose to share with you appear here.</p>
-          <div id="athleteGalleries"></div>
-        </section>
-      </div>
-    </div>
-
-    <!-- PHOTOGRAPHER -->
-    <div id="v-photographer" class="view hidden">
-      <div class="grid">
-        <section class="card">
-          <h2>Post a game</h2>
-          <p class="hint">Make it visible on the public board.</p>
-          <label class="f">School</label><input type="text" id="postSchool">
-          <label class="f">Opponent</label><input type="text" id="postOpponent">
-          <div class="row" style="margin-top:4px">
-            <input type="date" id="postDate" style="flex:1">
-            <input type="time" id="postTime" style="flex:1">
-          </div>
-          <label class="f">Athletes you can cover</label><input type="number" id="postCapacity" min="0">
-          <button class="btn btn-primary btn-block" id="postGame">Post game</button>
-          <div class="msg err" id="postError"></div>
-        </section>
-        <section class="card">
-          <h2>Game-day shot list</h2>
-          <p class="privacy">Jersey numbers only. Parent details are not shown.</p>
-          <select id="shotGame"></select>
-          <div id="shotList" style="margin-top:10px"></div>
-        </section>
-        <section class="card wide">
-          <h2>Deliver galleries</h2>
-          <p class="hint">Each gallery goes only to the parent who requested it.</p>
-          <div id="deliveries"></div>
-        </section>
-        <section class="card wide">
-          <h2>Open coverage requests</h2>
-          <div id="wantedList"></div>
-        </section>
-      </div>
-    </div>
-
-    <!-- BOARD (all roles) -->
-    <div id="v-board" class="view hidden">
-      <div class="grid">
-        <section class="card wide">
-          <h2>Upcoming games</h2>
-          <p class="hint">Search by school or date. Athlete names and jersey numbers are never shown.</p>
-          <div class="search">
-            <input type="search" id="searchSchool" placeholder="School">
-            <input type="date" id="searchDate">
-            <button class="btn btn-ghost btn-sm" id="searchBtn">Search</button>
-          </div>
-          <div id="results"></div>
-        </section>
-      </div>
-    </div>
+    </section>
   </main>
-  <footer class="note">Prototype. Sample data resets on reload. Not for real athlete photos until backed by a secure service.</footer>
+
+  <footer>
+    <p>Coverage Board is a prototype from Northwest Photography, Barrington, Illinois.</p>
+  </footer>
 </div>
-
 <script>
-// Core logic for the coach prototype.
-// Feature 1: Game board with coverage status and "coverage wanted" posts.
-// Feature 4: Schedule import, calendar export (.ics), and alerts when a photographer posts.
-(function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.CoachLogic = factory();
-})(typeof self !== "undefined" ? self : this, function () {
-  "use strict";
+  // Endpoint for sign-ups. Set this to your form service URL (for example a Formspree or Tally endpoint). Leave empty to show a message only.
+  var SIGNUP_ENDPOINT = "";
 
-  // Parse a schedule pasted as CSV: date,time,opponent,location,home_or_away
-  // Date format YYYY-MM-DD, time HH:MM (24h). Invalid rows are reported, not dropped silently.
-  function parseSchedule(csvText) {
-    const games = [];
-    const errors = [];
-    const lines = String(csvText || "")
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-    lines.forEach((line, i) => {
-      if (i === 0 && /^date\s*,/i.test(line)) return; // header row
-      const cols = line.split(",").map((c) => c.trim());
-      const [date, time, opponent, location, homeAway] = cols;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "") || !/^\d{2}:\d{2}$/.test(time || "")) {
-        errors.push({ line: i + 1, reason: "Date or time is not in YYYY-MM-DD / HH:MM format" });
-        return;
-      }
-      if (!opponent) {
-        errors.push({ line: i + 1, reason: "Missing opponent" });
-        return;
-      }
-      games.push({
-        id: `${date}T${time}-${opponent.toLowerCase().replace(/\s+/g, "-")}`,
-        date,
-        time,
-        opponent,
-        location: location || "",
-        homeAway: (homeAway || "home").toLowerCase(),
-        coverage: "unclaimed", // unclaimed | posted | booked
-        photographer: null,
-      });
+  document.querySelectorAll('[data-shot]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var on = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(on));
+      btn.textContent = on ? 'Requested' : 'Request';
     });
-    return { games, errors };
-  }
+  });
 
-  // Build an iCalendar (.ics) feed of the schedule with coverage status in the description.
-  function toIcs(games, teamName) {
-    const esc = (s) => String(s).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
-    const stamp = (date, time) => date.replace(/-/g, "") + "T" + time.replace(":", "") + "00";
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Coverage Prototype//EN", `X-WR-CALNAME:${esc(teamName)}`];
-    games.forEach((g) => {
-      const start = stamp(g.date, g.time);
-      const endHour = String((parseInt(g.time.slice(0, 2), 10) + 2) % 24).padStart(2, "0");
-      const end = g.date.replace(/-/g, "") + "T" + endHour + g.time.slice(3, 5) + "00";
-      const status =
-        g.coverage === "booked" ? `Photographer: ${g.photographer}` : g.coverage === "posted" ? "Coverage posted" : "No coverage yet";
-      lines.push(
-        "BEGIN:VEVENT",
-        `UID:${esc(g.id)}@coverage-prototype`,
-        `DTSTART:${start}`,
-        `DTEND:${end}`,
-        `SUMMARY:${esc(teamName)} vs ${esc(g.opponent)}`,
-        `LOCATION:${esc(g.location)}`,
-        `DESCRIPTION:${esc(status)}`,
-        "END:VEVENT"
-      );
+  var form = document.getElementById('join');
+  var status = document.getElementById('status');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = document.getElementById('email').value.trim();
+    if (!email) { status.textContent = 'Enter an email address to join the list.'; return; }
+    if (!SIGNUP_ENDPOINT) { status.textContent = 'Sign-ups are not connected yet, so nothing was saved.'; return; }
+    status.textContent = 'Sending...';
+    fetch(SIGNUP_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+      body: new FormData(form)
+    }).then(function (r) {
+      status.textContent = r.ok ? 'Thanks. You are on the list.' : 'Something went wrong. Please try again.';
+      if (r.ok) form.reset();
+    }).catch(function () {
+      status.textContent = 'Something went wrong. Please try again.';
     });
-    lines.push("END:VCALENDAR");
-    return lines.join("\r\n");
-  }
-
-  // Board: a photographer posts a game. Coaches who follow the team get an alert.
-  function createBoard() {
-    const listings = [];
-    const followers = {}; // teamId -> [coachId]
-    const alerts = []; // { coachId, listingId, message }
-
-    return {
-      follow(teamId, coachId) {
-        followers[teamId] = followers[teamId] || [];
-        if (!followers[teamId].includes(coachId)) followers[teamId].push(coachId);
-      },
-      postGame({ teamId, school, opponent, date, time, photographer, athleteCapacity }) {
-        if (!teamId || !date || !photographer) throw new Error("teamId, date and photographer are required");
-        const listing = {
-          id: `L${listings.length + 1}`,
-          teamId,
-          school,
-          opponent,
-          date,
-          time,
-          photographer,
-          athleteCapacity: athleteCapacity || 0,
-          status: "posted",
-        };
-        listings.push(listing);
-        (followers[teamId] || []).forEach((coachId) =>
-          alerts.push({
-            coachId,
-            listingId: listing.id,
-            message: `${photographer} posted ${school} vs ${opponent} on ${date}`,
-          })
-        );
-        return listing;
-      },
-      // Feature 1: "coverage wanted" post for a game no one has claimed.
-      postCoverageWanted({ teamId, school, opponent, date, time, coachId }) {
-        const listing = {
-          id: `W${listings.length + 1}`,
-          teamId,
-          school,
-          opponent,
-          date,
-          time,
-          photographer: null,
-          status: "wanted",
-          requestedBy: coachId,
-        };
-        listings.push(listing);
-        return listing;
-      },
-      // Public search: by school, team, or date. Returns no athlete names or jersey numbers.
-      search({ school, date } = {}) {
-        return listings.filter(
-          (l) =>
-            (!school || (l.school || "").toLowerCase().includes(school.toLowerCase())) &&
-            (!date || l.date === date)
-        ).map(({ requestedBy, ...rest }) => rest);
-      },
-      alertsFor(coachId) {
-        return alerts.filter((a) => a.coachId === coachId);
-      },
-      listings() {
-        return listings.slice();
-      },
-    };
-  }
-
-  return { parseSchedule, toIcs, createBoard };
-});
-
-</script>
-<script>
-// Coverage requests and galleries.
-// Privacy rules built in:
-// - Photographers see jersey numbers for a game, never parent identities.
-// - Coaches see counts only (families, requests, galleries delivered), never photos or jersey numbers.
-// - Galleries go only to the requesting parent. Athletes see a gallery only if the parent shares it.
-(function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.BookingLogic = factory();
-})(typeof self !== "undefined" ? self : this, function () {
-  "use strict";
-
-  function createBookings() {
-    const requests = [];
-    const galleries = [];
-    let seq = 0;
-
-    function findRequest(id) {
-      const r = requests.find((x) => x.id === id);
-      if (!r) throw new Error("Request not found");
-      return r;
-    }
-
-    return {
-      // A parent requests coverage of their child by jersey number (1 to 3 digits).
-      requestCoverage({ gameId, parentId, jerseyNumber }) {
-        if (!gameId || !parentId) throw new Error("gameId and parentId are required");
-        const jn = String(jerseyNumber || "").trim();
-        if (!/^\d{1,3}$/.test(jn)) throw new Error("Jersey number must be 1 to 3 digits");
-        const existing = requests.find(
-          (r) => r.gameId === gameId && r.parentId === parentId && r.jerseyNumber === jn && r.status !== "cancelled"
-        );
-        if (existing) return existing;
-        const r = { id: "R" + ++seq, gameId, parentId, jerseyNumber: jn, status: "requested", sharedWithAthlete: false };
-        requests.push(r);
-        return r;
-      },
-
-      cancel(requestId, parentId) {
-        const r = findRequest(requestId);
-        if (r.parentId !== parentId) throw new Error("Only the requesting parent can cancel");
-        if (r.status === "delivered") throw new Error("Gallery already delivered");
-        r.status = "cancelled";
-        return r;
-      },
-
-      // Photographer's game-day shot list: jersey numbers only.
-      shotList(gameId) {
-        return requests
-          .filter((r) => r.gameId === gameId && r.status !== "cancelled")
-          .map((r) => ({ requestId: r.id, jerseyNumber: r.jerseyNumber }));
-      },
-
-      // Photographer delivers the gallery; it goes only to the requesting parent.
-      deliverGallery(requestId, photoCount) {
-        const r = findRequest(requestId);
-        if (r.status === "cancelled") throw new Error("Request was cancelled");
-        if (!(photoCount > 0)) throw new Error("photoCount must be greater than 0");
-        r.status = "delivered";
-        r.photoCount = photoCount;
-        return r;
-      },
-
-      // Parent chooses whether the athlete can see this gallery.
-      shareWithAthlete(requestId, parentId, shared) {
-        const r = findRequest(requestId);
-        if (r.parentId !== parentId) throw new Error("Only the requesting parent can share");
-        if (r.status !== "delivered") throw new Error("Gallery not delivered yet");
-        r.sharedWithAthlete = !!shared;
-        return r;
-      },
-
-      requestsFor(parentId) {
-        return requests.filter((r) => r.parentId === parentId && r.status !== "cancelled");
-      },
-
-      // Parent's own galleries.
-      galleriesFor(parentId) {
-        return requests.filter((r) => r.parentId === parentId && r.status === "delivered");
-      },
-
-      // Athlete sees only galleries the parent shared, for their own jersey number.
-      athleteGalleries(jerseyNumber) {
-        return requests.filter(
-          (r) => r.jerseyNumber === String(jerseyNumber) && r.status === "delivered" && r.sharedWithAthlete
-        );
-      },
-
-      // Coach sees counts only. No photos, names or jersey numbers.
-      coachSummary(gameId) {
-        const rs = requests.filter((r) => r.gameId === gameId && r.status !== "cancelled");
-        return {
-          families: new Set(rs.map((r) => r.parentId)).size,
-          requests: rs.length,
-          delivered: rs.filter((r) => r.status === "delivered").length,
-        };
-      },
-    };
-  }
-
-  return { createBookings };
-});
-
-</script>
-<script>
-(function () {
-  "use strict";
-
-  // ---------- helpers ----------
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const LABEL = { unclaimed: "No coverage yet", posted: "Posted", wanted: "Coverage wanted", requested: "Requested", delivered: "Delivered", booked: "Booked" };
-  const tag = (s) => `<span class="tag ${esc(s)}">${esc(LABEL[s] || s)}</span>`;
-  const USERS_KEY = "cb_users_v1";
-  const SESSION_KEY = "cb_session_v1";
-  const PHOTOG_NAME = "Northwest Photography";
-
-  // ---------- accounts (browser-only; NOT secure) ----------
-  const getUsers = () => JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
-  const saveUsers = (u) => localStorage.setItem(USERS_KEY, JSON.stringify(u));
-  async function hash(pw) {
-    const data = new TextEncoder().encode("cb-salt:" + pw);
-    const buf = await crypto.subtle.digest("SHA-256", data);
-    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-  }
-
-  // ---------- shared data ----------
-  const board = CoachLogic.createBoard();
-  const bookings = BookingLogic.createBookings();
-  let schedule = [];
-  let me = null; // { email, name, role, jersey }
-
-  // Seed: one posted game so parents and photographers have something to see.
-  board.postGame({ teamId: "bar-boys-tennis", school: "Barrington", opponent: "Stevenson", date: "2027-03-12", time: "16:00", photographer: PHOTOG_NAME, athleteCapacity: 8 });
-  board.follow("bar-boys-tennis", "demo-coach");
-
-  // ---------- auth UI ----------
-  let mode = "login";
-  function setMode(m) {
-    mode = m;
-    $("tabLogin").classList.toggle("on", m === "login");
-    $("tabSignup").classList.toggle("on", m === "signup");
-    $("signupFields").classList.toggle("hidden", m !== "signup");
-    $("submitAuth").textContent = m === "login" ? "Sign in" : "Create account";
-    $("authTitle").textContent = m === "login" ? "Welcome back" : "Create your account";
-    $("authSub").textContent = m === "login" ? "Sign in to manage coverage for your games." : "Choose your role so we show the right tools.";
-    $("authMsg").textContent = "";
-  }
-  $("tabLogin").onclick = () => setMode("login");
-  $("tabSignup").onclick = () => setMode("signup");
-  $("role").onchange = () => $("jerseyWrap").classList.toggle("hidden", $("role").value !== "athlete");
-
-  async function signIn(email, pw) {
-    const users = getUsers();
-    const u = users[email];
-    if (!u) throw new Error("No account with that email.");
-    if (u.hash !== (await hash(pw))) throw new Error("Wrong password.");
-    startSession(u);
-  }
-
-  async function signUp() {
-    const name = $("name").value.trim();
-    const email = $("email").value.trim().toLowerCase();
-    const pw = $("password").value;
-    const role = $("role").value;
-    const jersey = $("jersey").value.trim();
-    if (!name) throw new Error("Please enter your name.");
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Please enter a valid email.");
-    if (pw.length < 8) throw new Error("Password must be at least 8 characters.");
-    if (role === "athlete" && !/^\d{1,3}$/.test(jersey)) throw new Error("Athletes need a jersey number (1 to 3 digits).");
-    const users = getUsers();
-    if (users[email]) throw new Error("An account with that email already exists.");
-    users[email] = { name, email, role, jersey: role === "athlete" ? jersey : "", hash: await hash(pw) };
-    saveUsers(users);
-    startSession(users[email]);
-  }
-
-  async function demo(role) {
-    const map = {
-      coach: { name: "Demo Coach", email: "coach@demo.test", role: "coach" },
-      parent: { name: "Demo Parent", email: "parent@demo.test", role: "parent" },
-      athlete: { name: "Demo Athlete", email: "athlete@demo.test", role: "athlete", jersey: "12" },
-      photographer: { name: "Demo Photographer", email: "photographer@demo.test", role: "photographer" },
-    };
-    const users = getUsers();
-    const d = map[role];
-    if (!users[d.email]) {
-      users[d.email] = { ...d, jersey: d.jersey || "", hash: await hash("demo1234") };
-      saveUsers(users);
-    }
-    startSession(users[d.email]);
-  }
-
-  $("submitAuth").onclick = async () => {
-    $("authMsg").className = "msg err";
-    try {
-      if (mode === "login") await signIn($("email").value.trim().toLowerCase(), $("password").value);
-      else await signUp();
-    } catch (e) {
-      $("authMsg").textContent = e.message;
-    }
-  };
-  document.querySelectorAll("[data-demo]").forEach((b) => (b.onclick = () => demo(b.dataset.demo)));
-  $("password").addEventListener("keydown", (e) => { if (e.key === "Enter") $("submitAuth").click(); });
-
-  function startSession(u) {
-    me = { email: u.email, name: u.name, role: u.role, jersey: u.jersey || "" };
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(me));
-    showApp();
-  }
-
-  $("logout").onclick = () => {
-    sessionStorage.removeItem(SESSION_KEY);
-    me = null;
-    $("app").classList.add("hidden");
-    $("auth").classList.remove("hidden");
-    setMode("login");
-  };
-
-  // ---------- app shell ----------
-  const TABS = {
-    coach: [["coach", "Coach"], ["board", "Public board"]],
-    parent: [["parent", "My games"], ["board", "Public board"]],
-    athlete: [["athlete", "My galleries"], ["board", "Public board"]],
-    photographer: [["photographer", "Photographer"], ["board", "Public board"]],
-  };
-  let currentView = null;
-
-  function showApp() {
-    $("auth").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    $("whoName").textContent = me.name;
-    $("whoRole").textContent = me.role;
-    const tabs = TABS[me.role];
-    $("tabs").innerHTML = tabs.map(([id, label]) => `<button data-view="${id}">${esc(label)}</button>`).join("");
-    $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => showView(b.dataset.view)));
-    showView(tabs[0][0]);
-    if (me.role === "coach") $("import").click();
-  }
-
-  function showView(id) {
-    currentView = id;
-    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("hidden", v.id !== "v-" + id));
-    document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === id));
-    renderAll();
-  }
-
-  // ---------- coach ----------
-  function renderSchedule() {
-    const rows = schedule.map((g) => `<tr><td>${esc(g.date)} ${esc(g.time)}</td><td>${esc(g.homeAway)} vs ${esc(g.opponent)}</td><td>${esc(g.location)}</td><td>${tag(g.coverage)}</td></tr>`).join("");
-    $("schedule").innerHTML = rows ? `<table><tr><th>When</th><th>Game</th><th>Where</th><th>Coverage</th></tr>${rows}</table>` : '<p class="empty">Import a schedule to get started.</p>';
-    const opts = schedule.filter((g) => g.coverage === "unclaimed").map((g) => `<option value="${esc(g.id)}">${esc(g.date)} vs ${esc(g.opponent)}</option>`).join("");
-    $("wantedGame").innerHTML = opts || '<option value="">No unclaimed games</option>';
-  }
-
-  function renderCoachSummary() {
-    const rows = schedule.map((g) => {
-      const l = board.listings().find((x) => x.opponent === g.opponent && x.date === g.date);
-      const s = l ? bookings.coachSummary(l.id) : { families: 0, requests: 0, delivered: 0 };
-      return `<tr><td>${esc(g.date)} vs ${esc(g.opponent)}</td><td>${s.families}</td><td>${s.requests}</td><td>${s.delivered}</td></tr>`;
-    }).join("");
-    $("coachSummary").innerHTML = rows ? `<table><tr><th>Game</th><th>Families</th><th>Requests</th><th>Delivered</th></tr>${rows}</table>` : '<p class="empty">No games yet.</p>';
-  }
-
-  function renderAlerts() {
-    const list = board.alertsFor("demo-coach");
-    $("alerts").innerHTML = list.length ? list.map((a) => `<div class="alert">${esc(a.message)}</div>`).join("") : '<p class="empty">No alerts yet.</p>';
-  }
-
-  $("import").onclick = () => {
-    const { games, errors } = CoachLogic.parseSchedule($("csv").value);
-    schedule = games;
-    $("importErrors").textContent = errors.map((e) => `Line ${e.line}: ${e.reason}`).join(" | ");
-    renderAll();
-  };
-  $("download").onclick = () => {
-    const blob = new Blob([CoachLogic.toIcs(schedule, "Barrington Broncos")], { type: "text/calendar" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "barrington-schedule.ics";
-    a.click();
-  };
-  $("postWanted").onclick = () => {
-    const g = schedule.find((x) => x.id === $("wantedGame").value);
-    if (!g) return;
-    board.postCoverageWanted({ teamId: "bar-boys-tennis", school: "Barrington", opponent: g.opponent, date: g.date, time: g.time, coachId: "demo-coach" });
-    g.coverage = "posted";
-    $("wantedMsg").textContent = "Posted to the public board.";
-    renderAll();
-  };
-
-  // ---------- parent ----------
-  function renderParentGames() {
-    const games = board.listings().filter((l) => l.status === "posted");
-    $("parentGames").innerHTML = games.length
-      ? `<table><tr><th>When</th><th>Game</th><th>Photographer</th><th>Request coverage</th></tr>` +
-        games.map((l) => `<tr><td>${esc(l.date)} ${esc(l.time)}</td><td>${esc(l.school)} vs ${esc(l.opponent)}</td><td>${esc(l.photographer)}</td><td>
-          <div class="row"><input type="text" id="jn-${esc(l.id)}" placeholder="#" inputmode="numeric" maxlength="3" style="width:72px">
-          <button class="btn btn-primary btn-sm" data-req="${esc(l.id)}">Request</button></div></td></tr>`).join("") + `</table>`
-      : '<p class="empty">No posted games yet.</p>';
-    $("parentGames").querySelectorAll("[data-req]").forEach((b) => (b.onclick = () => {
-      try {
-        bookings.requestCoverage({ gameId: b.dataset.req, parentId: me.email, jerseyNumber: $("jn-" + b.dataset.req).value });
-        $("parentError").textContent = "";
-        renderAll();
-      } catch (e) { $("parentError").textContent = e.message; }
-    }));
-  }
-
-  function renderParentRequests() {
-    const rs = bookings.requestsFor(me.email);
-    $("parentRequests").innerHTML = rs.length
-      ? `<table><tr><th>Game</th><th>Jersey</th><th>Status</th><th></th></tr>` + rs.map((r) => {
-          const g = board.listings().find((l) => l.id === r.gameId);
-          const name = g ? `${esc(g.school)} vs ${esc(g.opponent)}` : esc(r.gameId);
-          const act = r.status === "delivered"
-            ? `<label class="toggle"><input type="checkbox" data-share="${esc(r.id)}" ${r.sharedWithAthlete ? "checked" : ""}> Share with athlete</label>`
-            : `<button class="btn btn-danger btn-sm" data-cancel="${esc(r.id)}">Cancel</button>`;
-          return `<tr><td>${name}</td><td>#${esc(r.jerseyNumber)}</td><td>${tag(r.status)}${r.status === "delivered" ? ` <span class="empty">${r.photoCount} photos</span>` : ""}</td><td>${act}</td></tr>`;
-        }).join("") + `</table>`
-      : '<p class="empty">No requests yet. Pick a game above to get started.</p>';
-    $("parentRequests").querySelectorAll("[data-share]").forEach((c) => (c.onchange = () => { bookings.shareWithAthlete(c.dataset.share, me.email, c.checked); renderAll(); }));
-    $("parentRequests").querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => { bookings.cancel(b.dataset.cancel, me.email); renderAll(); }));
-  }
-
-  // ---------- athlete ----------
-  function renderAthlete() {
-    if (!me || me.role !== "athlete") return;
-    const gs = bookings.athleteGalleries(me.jersey);
-    $("athleteGalleries").innerHTML = gs.length
-      ? `<table><tr><th>Game</th><th>Photos</th></tr>` + gs.map((r) => {
-          const g = board.listings().find((l) => l.id === r.gameId);
-          return `<tr><td>${g ? esc(g.school) + " vs " + esc(g.opponent) : esc(r.gameId)}</td><td>${r.photoCount}</td></tr>`;
-        }).join("") + `</table>`
-      : `<p class="empty">Nothing shared with you yet. Your parent chooses what to share.</p>`;
-  }
-
-  // ---------- photographer ----------
-  $("postGame").onclick = () => {
-    try {
-      board.postGame({
-        teamId: $("postSchool").value.trim().toLowerCase().replace(/\s+/g, "-") + "-boys-tennis",
-        school: $("postSchool").value.trim(),
-        opponent: $("postOpponent").value.trim(),
-        date: $("postDate").value, time: $("postTime").value,
-        photographer: PHOTOG_NAME, athleteCapacity: Number($("postCapacity").value) || 0,
-      });
-      $("postError").textContent = "";
-      renderAll();
-    } catch (e) { $("postError").textContent = e.message; }
-  };
-
-  function renderPhotographer() {
-    const mine = board.listings().filter((l) => l.status === "posted" && l.photographer === PHOTOG_NAME);
-    const cur = $("shotGame").value;
-    $("shotGame").innerHTML = mine.map((l) => `<option value="${esc(l.id)}" ${l.id === cur ? "selected" : ""}>${esc(l.date)} ${esc(l.school)} vs ${esc(l.opponent)}</option>`).join("");
-    const gid = $("shotGame").value || (mine[0] && mine[0].id);
-    const shots = gid ? bookings.shotList(gid) : [];
-    $("shotList").innerHTML = shots.length
-      ? `<table><tr><th>Jersey</th><th>Status</th></tr>` + shots.map((s) => {
-          return `<tr><td>#${esc(s.jerseyNumber)}</td><td>${tag(statusOf(s.requestId))}</td></tr>`;
-        }).join("") + `</table>`
-      : '<p class="empty">No requests for this game yet.</p>';
-
-    // Every open request across all parents (photographer sees jersey + game only).
-    const pending = allRequests().filter((r) => r.status === "requested");
-    $("deliveries").innerHTML = pending.length
-      ? `<table><tr><th>Game</th><th>Jersey</th><th>Photos</th><th></th></tr>` + pending.map((r) => {
-          const g = board.listings().find((l) => l.id === r.gameId);
-          return `<tr><td>${g ? esc(g.school) + " vs " + esc(g.opponent) : esc(r.gameId)}</td><td>#${esc(r.jerseyNumber)}</td><td><input type="number" min="1" id="pc-${esc(r.id)}" style="width:100px"></td><td><button class="btn btn-primary btn-sm" data-deliver="${esc(r.id)}">Deliver</button></td></tr>`;
-        }).join("") + `</table>`
-      : '<p class="empty">Nothing waiting for delivery.</p>';
-    $("deliveries").querySelectorAll("[data-deliver]").forEach((b) => (b.onclick = () => {
-      try { bookings.deliverGallery(b.dataset.deliver, Number($("pc-" + b.dataset.deliver).value)); renderAll(); }
-      catch (e) { alert(e.message); }
-    }));
-
-    const wanted = board.listings().filter((l) => l.status === "wanted");
-    $("wantedList").innerHTML = wanted.length
-      ? `<table><tr><th>Game</th><th>When</th><th></th></tr>` + wanted.map((l) => `<tr><td>${esc(l.school)} vs ${esc(l.opponent)}</td><td>${esc(l.date)} ${esc(l.time)}</td><td>${tag("wanted")}</td></tr>`).join("") + `</table>`
-      : '<p class="empty">No open coverage requests.</p>';
-  }
-
-  // Helpers that read every parent's requests (for the photographer's view only).
-  function allRequests() {
-    const out = [];
-    const seen = new Set();
-    board.listings().forEach((l) => {
-      Object.values(getUsers()).forEach((u) => {
-        if (u.role !== "parent") return;
-        bookings.requestsFor(u.email).filter((r) => r.gameId === l.id).forEach((r) => {
-          if (!seen.has(r.id)) { seen.add(r.id); out.push(r); }
-        });
-      });
-    });
-    return out;
-  }
-  function statusOf(requestId) {
-    const r = allRequests().find((x) => x.id === requestId);
-    return r ? r.status : "requested";
-  }
-
-  // ---------- public board ----------
-  $("searchBtn").onclick = renderBoard;
-  function renderBoard() {
-    const results = board.search({ school: $("searchSchool").value.trim() || undefined, date: $("searchDate").value || undefined });
-    $("results").innerHTML = results.length
-      ? `<table><tr><th>When</th><th>Game</th><th>Status</th><th>Photographer</th></tr>` + results.map((l) => `<tr><td>${esc(l.date)} ${esc(l.time)}</td><td>${esc(l.school)} vs ${esc(l.opponent)}</td><td>${tag(l.status)}</td><td>${esc(l.photographer || "Needed")}</td></tr>`).join("") + `</table>`
-      : '<p class="empty">No games match.</p>';
-  }
-
-  // ---------- render ----------
-  function renderAll() {
-    if (!me) return;
-    if (currentView === "coach") { renderSchedule(); renderCoachSummary(); renderAlerts(); }
-    if (currentView === "parent") { renderParentGames(); renderParentRequests(); }
-    if (currentView === "athlete") renderAthlete();
-    if (currentView === "photographer") renderPhotographer();
-    if (currentView === "board") renderBoard();
-  }
-
-  // ---------- boot ----------
-  const saved = sessionStorage.getItem(SESSION_KEY);
-  if (saved) { me = JSON.parse(saved); showApp(); }
-})();
+  });
 </script>
 </body>
 </html>
