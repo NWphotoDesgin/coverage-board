@@ -554,7 +554,7 @@ textarea.t{min-height:84px;resize:vertical}
   var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', post: 'Post a game', wanted: 'Request coverage', shots: 'Shot list', coach: 'My teams', approvals: 'Approvals', account: 'Account' };
   async function render() {
     renderNav();
-    document.title = (TITLE[view] || 'Coverage Board') + ' · Coverage Board';
+    document.title = view === 'home' ? 'Coverage Board' : (TITLE[view] || 'Coverage Board') + ' · Coverage Board';
     var html = '';
     if (view === 'home') html = homeView();
     else if (view === 'signin') html = signinView();
@@ -580,6 +580,7 @@ textarea.t{min-height:84px;resize:vertical}
     if (go) {
       var target = go.getAttribute('data-go');
       if (target === 'signup') return signupRedirect();
+      if (target === 'board' && !profile) { window.location.href = 'board.html'; return; }
       view = target; render(); return;
     }
     var btn = e.target.closest('[data-action]');
