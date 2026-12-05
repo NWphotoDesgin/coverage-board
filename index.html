@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coverage Board: Coach Prototype</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f6f4; color: #1d1d1b; }
+  header { background: #1d3557; color: #fff; padding: 14px 20px; }
+  header h1 { font-size: 18px; margin: 0; }
+  nav button { background: none; border: 0; color: #cfd8e3; padding: 10px 14px; cursor: pointer; font-size: 14px; }
+  nav button.active { color: #fff; border-bottom: 2px solid #fff; }
+  main { max-width: 860px; margin: 20px auto; padding: 0 16px; }
+  section.card { background: #fff; border-radius: 8px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  textarea { width: 100%; height: 120px; font-family: monospace; font-size: 13px; box-sizing: border-box; }
+  input, select { padding: 7px; font-size: 14px; margin: 4px 4px 4px 0; }
+  button.primary { background: #1d3557; color: #fff; border: 0; padding: 8px 14px; border-radius: 4px; cursor: pointer; }
+  button.secondary { background: #e5e9ef; border: 0; padding: 8px 14px; border-radius: 4px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+  .unclaimed { background: #fde2e2; color: #8a1c1c; }
+  .posted { background: #fff3cd; color: #7a5b00; }
+  .booked { background: #d7f0dd; color: #1d5d2c; }
+  .wanted { background: #dbe9fb; color: #1d3f7a; }
+  .alert { padding: 8px 10px; border-left: 3px solid #1d3557; background: #f2f6fb; margin-bottom: 6px; font-size: 14px; }
+  .error { color: #8a1c1c; font-size: 13px; }
+  .hidden { display: none; }
+  .note { font-size: 12px; color: #666; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Coverage Board (prototype)</h1>
+  <nav>
+    <button data-tab="coach" class="active">Coach view</button>
+    <button data-tab="board">Public board</button>
+  </nav>
+</header>
+
+<main>
+  <!-- Coach view: features 4 (schedule + calendar + alerts) and 1 (coverage wanted) -->
+  <div id="coach">
+    <section class="card">
+      <h2>Team schedule</h2>
+      <p class="note">Paste a schedule as CSV: date,time,opponent,location,home_or_away (dates YYYY-MM-DD, times 24h).</p>
+      <textarea id="csv">date,time,opponent,location,home_or_away
+2027-03-12,16:00,Stevenson,Barrington HS,home
+2027-03-14,17:30,Lake Zurich,Lake Zurich HS,away
+2027-03-16,16:00,Hersey,Hersey HS,home</textarea>
+      <div>
+        <button class="primary" id="import">Import schedule</button>
+        <button class="secondary" id="download">Download calendar (.ics)</button>
+      </div>
+      <p class="error" id="importErrors"></p>
+      <table id="schedule"></table>
+    </section>
+
+    <section class="card">
+      <h2>Coverage alerts</h2>
+      <p class="note">You follow Barrington Broncos (boys tennis). Alerts appear when a photographer posts one of its games.</p>
+      <div id="alerts"></div>
+    </section>
+
+    <section class="card">
+      <h2>Request coverage for a game</h2>
+      <p class="note">Posts a "coverage wanted" listing on the public board.</p>
+      <select id="wantedGame"></select>
+      <button class="primary" id="postWanted">Post coverage wanted</button>
+    </section>
+  </div>
+
+  <!-- Public board: search by school or date. No athlete names or jersey numbers appear here. -->
+  <div id="board" class="hidden">
+    <section class="card">
+      <h2>Upcoming games</h2>
+      <input id="searchSchool" placeholder="School">
+      <input id="searchDate" type="date">
+      <button class="secondary" id="searchBtn">Search</button>
+      <table id="results"></table>
+    </section>
+
+    <section class="card">
+      <h2>Photographer: post a game</h2>
+      <input id="postSchool" placeholder="School">
+      <input id="postOpponent" placeholder="Opponent">
+      <input id="postDate" type="date">
+      <input id="postTime" type="time">
+      <input id="postCapacity" type="number" min="0" placeholder="Athletes you can cover">
+      <button class="primary" id="postGame">Post game</button>
+      <p class="error" id="postError"></p>
+    </section>
+  </div>
+</main>
+
+<script>
+// Core logic for the coach prototype.
+// Feature 1: Game board with coverage status and "coverage wanted" posts.
+// Feature 4: Schedule import, calendar export (.ics), and alerts when a photographer posts.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.CoachLogic = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  // Parse a schedule pasted as CSV: date,time,opponent,location,home_or_away
+  // Date format YYYY-MM-DD, time HH:MM (24h). Invalid rows are reported, not dropped silently.
+  function parseSchedule(csvText) {
+    const games = [];
+    const errors = [];
+    const lines = String(csvText || "")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    lines.forEach((line, i) => {
+      if (i === 0 && /^date\s*,/i.test(line)) return; // header row
+      const cols = line.split(",").map((c) => c.trim());
+      const [date, time, opponent, location, homeAway] = cols;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "") || !/^\d{2}:\d{2}$/.test(time || "")) {
+        errors.push({ line: i + 1, reason: "Date or time is not in YYYY-MM-DD / HH:MM format" });
+        return;
+      }
+      if (!opponent) {
+        errors.push({ line: i + 1, reason: "Missing opponent" });
+        return;
+      }
+      games.push({
+        id: `${date}T${time}-${opponent.toLowerCase().replace(/\s+/g, "-")}`,
+        date,
+        time,
+        opponent,
+        location: location || "",
+        homeAway: (homeAway || "home").toLowerCase(),
+        coverage: "unclaimed", // unclaimed | posted | booked
+        photographer: null,
+      });
+    });
+    return { games, errors };
+  }
+
+  // Build an iCalendar (.ics) feed of the schedule with coverage status in the description.
+  function toIcs(games, teamName) {
+    const esc = (s) => String(s).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
+    const stamp = (date, time) => date.replace(/-/g, "") + "T" + time.replace(":", "") + "00";
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Coverage Prototype//EN", `X-WR-CALNAME:${esc(teamName)}`];
+    games.forEach((g) => {
+      const start = stamp(g.date, g.time);
+      const endHour = String((parseInt(g.time.slice(0, 2), 10) + 2) % 24).padStart(2, "0");
+      const end = g.date.replace(/-/g, "") + "T" + endHour + g.time.slice(3, 5) + "00";
+      const status =
+        g.coverage === "booked" ? `Photographer: ${g.photographer}` : g.coverage === "posted" ? "Coverage posted" : "No coverage yet";
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${esc(g.id)}@coverage-prototype`,
+        `DTSTART:${start}`,
+        `DTEND:${end}`,
+        `SUMMARY:${esc(teamName)} vs ${esc(g.opponent)}`,
+        `LOCATION:${esc(g.location)}`,
+        `DESCRIPTION:${esc(status)}`,
+        "END:VEVENT"
+      );
+    });
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n");
+  }
+
+  // Board: a photographer posts a game. Coaches who follow the team get an alert.
+  function createBoard() {
+    const listings = [];
+    const followers = {}; // teamId -> [coachId]
+    const alerts = []; // { coachId, listingId, message }
+
+    return {
+      follow(teamId, coachId) {
+        followers[teamId] = followers[teamId] || [];
+        if (!followers[teamId].includes(coachId)) followers[teamId].push(coachId);
+      },
+      postGame({ teamId, school, opponent, date, time, photographer, athleteCapacity }) {
+        if (!teamId || !date || !photographer) throw new Error("teamId, date and photographer are required");
+        const listing = {
+          id: `L${listings.length + 1}`,
+          teamId,
+          school,
+          opponent,
+          date,
+          time,
+          photographer,
+          athleteCapacity: athleteCapacity || 0,
+          status: "posted",
+        };
+        listings.push(listing);
+        (followers[teamId] || []).forEach((coachId) =>
+          alerts.push({
+            coachId,
+            listingId: listing.id,
+            message: `${photographer} posted ${school} vs ${opponent} on ${date}`,
+          })
+        );
+        return listing;
+      },
+      // Feature 1: "coverage wanted" post for a game no one has claimed.
+      postCoverageWanted({ teamId, school, opponent, date, time, coachId }) {
+        const listing = {
+          id: `W${listings.length + 1}`,
+          teamId,
+          school,
+          opponent,
+          date,
+          time,
+          photographer: null,
+          status: "wanted",
+          requestedBy: coachId,
+        };
+        listings.push(listing);
+        return listing;
+      },
+      // Public search: by school, team, or date. Returns no athlete names or jersey numbers.
+      search({ school, date } = {}) {
+        return listings.filter(
+          (l) =>
+            (!school || (l.school || "").toLowerCase().includes(school.toLowerCase())) &&
+            (!date || l.date === date)
+        ).map(({ requestedBy, ...rest }) => rest);
+      },
+      alertsFor(coachId) {
+        return alerts.filter((a) => a.coachId === coachId);
+      },
+      listings() {
+        return listings.slice();
+      },
+    };
+  }
+
+  return { parseSchedule, toIcs, createBoard };
+});
+
+</script>
+<script>
+(function () {
+  const TEAM = "Barrington Broncos";
+  const COACH_ID = "coachA";
+  const board = CoachLogic.createBoard();
+  board.follow("bar-boys-tennis", COACH_ID);
+
+  let schedule = [];
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // Tabs
+  document.querySelectorAll("nav button").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("active", x === b));
+      $("coach").classList.toggle("hidden", b.dataset.tab !== "coach");
+      $("board").classList.toggle("hidden", b.dataset.tab !== "board");
+      renderBoard();
+    })
+  );
+
+  function renderSchedule() {
+    const rows = schedule.map((g) => {
+      const pill = `<span class="pill ${esc(g.coverage)}">${esc(g.coverage === "unclaimed" ? "No coverage yet" : g.coverage === "posted" ? "Coverage posted" : "Booked")}</span>`;
+      return `<tr><td>${esc(g.date)} ${esc(g.time)}</td><td>${esc(g.homeAway)} vs ${esc(g.opponent)}</td><td>${esc(g.location)}</td><td>${pill}</td></tr>`;
+    });
+    $("schedule").innerHTML = rows.length ? `<tr><th>When</th><th>Game</th><th>Where</th><th>Coverage</th></tr>${rows.join("")}` : "";
+    $("wantedGame").innerHTML = schedule
+      .filter((g) => g.coverage === "unclaimed")
+      .map((g) => `<option value="${esc(g.id)}">${esc(g.date)} vs ${esc(g.opponent)}</option>`)
+      .join("");
+  }
+
+  function renderAlerts() {
+    const list = board.alertsFor(COACH_ID);
+    $("alerts").innerHTML = list.length ? list.map((a) => `<div class="alert">${esc(a.message)}</div>`).join("") : '<p class="note">No alerts yet.</p>';
+  }
+
+  $("import").addEventListener("click", () => {
+    const { games, errors } = CoachLogic.parseSchedule($("csv").value);
+    schedule = games;
+    $("importErrors").textContent = errors.map((e) => `Line ${e.line}: ${e.reason}`).join(" | ");
+    renderSchedule();
+  });
+
+  $("download").addEventListener("click", () => {
+    const blob = new Blob([CoachLogic.toIcs(schedule, TEAM)], { type: "text/calendar" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "barrington-schedule.ics";
+    a.click();
+  });
+
+  $("postWanted").addEventListener("click", () => {
+    const game = schedule.find((g) => g.id === $("wantedGame").value);
+    if (!game) return;
+    board.postCoverageWanted({ teamId: "bar-boys-tennis", school: "Barrington", opponent: game.opponent, date: game.date, time: game.time, coachId: COACH_ID });
+    game.coverage = "posted";
+    renderSchedule();
+    renderBoard();
+  });
+
+  $("postGame").addEventListener("click", () => {
+    const school = $("postSchool").value.trim();
+    const opponent = $("postOpponent").value.trim();
+    try {
+      board.postGame({
+        teamId: school.toLowerCase().replace(/\s+/g, "-") + "-boys-tennis",
+        school,
+        opponent,
+        date: $("postDate").value,
+        time: $("postTime").value,
+        photographer: "Northwest Photography",
+        athleteCapacity: Number($("postCapacity").value) || 0,
+      });
+      $("postError").textContent = "";
+      const match = schedule.find((g) => g.opponent.toLowerCase() === opponent.toLowerCase() && g.date === $("postDate").value);
+      if (match) match.coverage = "posted";
+      renderSchedule();
+      renderAlerts();
+      renderBoard();
+    } catch (e) {
+      $("postError").textContent = e.message;
+    }
+  });
+
+  $("searchBtn").addEventListener("click", renderBoard);
+
+  function renderBoard() {
+    const results = board.search({ school: $("searchSchool").value.trim() || undefined, date: $("searchDate").value || undefined });
+    $("results").innerHTML = results.length
+      ? `<tr><th>When</th><th>Game</th><th>Status</th><th>Photographer</th></tr>` +
+        results.map((l) => `<tr><td>${esc(l.date)} ${esc(l.time)}</td><td>${esc(l.school)} vs ${esc(l.opponent)}</td><td><span class="pill ${esc(l.status)}">${esc(l.status === "wanted" ? "Coverage wanted" : "Posted")}</span></td><td>${esc(l.photographer || "Needed")}</td></tr>`).join("")
+      : '<tr><td class="note">No games match.</td></tr>';
+    renderAlerts();
+  }
+
+  // Start with the sample schedule loaded.
+  $("import").click();
+  renderBoard();
+})();
+</script>
+</body>
+</html>
