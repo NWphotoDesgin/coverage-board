@@ -157,6 +157,17 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 </style>
 </head>
 <body>
+<dialog id="report-dialog" aria-labelledby="report-title" style="max-width:480px;width:calc(100% - 32px);border:1px solid var(--border);border-radius:14px;padding:24px;background:var(--canvas);color:var(--ink)">
+  <h3 id="report-title" style="font:600 22px var(--display);margin:0 0 10px">Report this post</h3>
+  <p class="meta" style="margin:0 0 12px">Misuse of reports, such as false or bad-faith reports, may get your account banned.</p>
+  <textarea id="report-why" class="t" rows="3" placeholder="Why are you reporting this? (optional)" maxlength="500"></textarea>
+  <div class="row" style="margin-top:14px;justify-content:flex-end">
+    <button type="button" class="btn ghost" id="report-cancel">Cancel</button>
+    <button type="button" class="btn dark" id="report-send">Send report</button>
+  </div>
+  <p class="msg" id="report-msg" role="status"></p>
+</dialog>
+
 
 <header class="top">
   <a class="brand" href="index.html">Coverage Board</a>
@@ -274,6 +285,25 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     });
   });
 
+  var reportTarget = null;
+  function openReport(kind, id, done) {
+    reportTarget = { kind: kind, id: id, done: done };
+    document.getElementById('report-title').textContent = kind === 'game' ? 'Report this game post' : 'Report this message';
+    document.getElementById('report-why').value = '';
+    document.getElementById('report-msg').textContent = '';
+    document.getElementById('report-dialog').showModal();
+  }
+  document.getElementById('report-cancel').addEventListener('click', function () { document.getElementById('report-dialog').close(); });
+  document.getElementById('report-send').addEventListener('click', async function () {
+    var t = reportTarget; if (!t) return;
+    var btn = this; btn.disabled = true;
+    var rr = await sb.rpc('report_content', { p_kind: t.kind, p_target: t.id, p_reason: document.getElementById('report-why').value.trim() });
+    btn.disabled = false;
+    if (rr.error) { document.getElementById('report-msg').textContent = rr.error.message; return; }
+    document.getElementById('report-dialog').close();
+    if (t.done) t.done();
+  });
+
   document.addEventListener('click', async function (e) {
     var rm = e.target.closest('[data-admin-remove]');
     if (rm) {
@@ -293,12 +323,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     e.preventDefault();
     var s = await sb.auth.getSession();
     if (!s.data || !s.data.session) { alert('Sign in to report a post.'); return; }
-    var why = window.prompt('Why are you reporting this post? (optional)\n\nMisuse of reports, such as false or bad-faith reports, may get your account banned.', '');
-    if (why === null) return;
-    var rr = await sb.rpc('report_content', { p_kind: 'game', p_target: a.getAttribute('data-report-game'), p_reason: why });
-    if (rr.error) { alert(rr.error.message); return; }
-    a.textContent = 'Reported';
-    a.style.pointerEvents = 'none';
+    openReport('game', a.getAttribute('data-report-game'), function () { a.textContent = 'Reported'; a.style.pointerEvents = 'none'; });
   });
 
   sb.auth.getSession().then(function (s) {
