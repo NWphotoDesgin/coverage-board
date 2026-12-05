@@ -466,11 +466,24 @@ body.signed-in .band{display:none}
     }
     if (profile.is_admin) card('approvals', 'Admin', 'Approve or reject new photographer and coach sign-ups.');
     card('account', 'Your account', 'Profile and sign out.');
+    var myReqs = [];
+    if (profile.role === 'family') {
+      var rq = await sb.from('requests').select('id,jersey,athlete_first_name,status,games(school,team,game_date,game_time,location,photographer_id)').eq('family_id', profile.id).order('created_at', { ascending: false });
+      myReqs = rq.error ? [] : (rq.data || []);
+    }
+    var reqHtml = myReqs.length ? '<h2 style="font:600 22px var(--display);margin:28px 0 12px;text-transform:uppercase">Your requests</h2>' + myReqs.map(function (q) {
+      var gm = q.games || {};
+      var chip = q.status === 'approved' ? '<span class="chip ok">Approved</span>' : q.status === 'declined' ? '<span class="chip dark">Declined</span>' : '<span class="chip warn">Waiting for approval</span>';
+      var d = gm.game_date ? new Date(gm.game_date + 'T' + (gm.game_time ? String(gm.game_time).slice(0, 5) : '12:00') + ':00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+      return '<div class="dash-row"><div><strong>' + esc(gm.school || 'Game') + '</strong> · ' + esc(gm.team || '') + '<br><span>#' + esc(q.jersey) + ' · ' + esc(q.athlete_first_name) + ' · ' + esc(d) + '</span></div>' +
+        '<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + chip + (gm.photographer_id ? '<button class="btn sm ghost" data-action="open-thread" data-id="' + esc(gm.photographer_id) + '" data-name="Photographer">Message</button>' : '') + '</span></div>';
+    }).join('') : '';
     var rows = upcoming.length ? upcoming.map(function (g) {
       var d = new Date(g.game_date + 'T' + (g.game_time ? String(g.game_time).slice(0, 5) : '12:00') + ':00');
       return '<div class="dash-row"><div><strong>' + esc(g.school) + '</strong> · ' + esc(g.team) + '<br><span>' + esc(g.location) + '</span></div><span>' +
         esc(d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })) + ' · ' + (g.wanted ? 'Coverage wanted' : 'Photographer booked') + '</span></div>';
     }).join('') : '<p class="sub" style="margin:0">No games are posted yet.</p>';
+    rows = rows + reqHtml;
     return '<div class="wrap">' +
       '<div class="dash-hello"><div><p class="eyebrow">Welcome back</p><h1>Hi, ' + esc(name) + '</h1></div>' +
       '<button class="btn ghost" data-go="board">Full game board</button></div>' +
