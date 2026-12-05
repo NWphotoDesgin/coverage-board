@@ -679,7 +679,7 @@ body.signed-in .band{display:none}
     }
     var msgPoster = (profile && isApproved() && g.photographer_id && g.photographer_id !== session.user.id) ?
       '<div class="box"><button class="btn ghost sm" data-action="open-thread" data-id="' + esc(g.photographer_id) + '" data-name="' + esc(g.poster_name || 'Poster') + '" style="align-self:flex-start">Message poster</button></div>' : '';
-    var reportBtn = (profile && isApproved() && !g.wanted && g.photographer_id !== session.user.id) ?
+    var reportBtn = (profile && isApproved() && g.photographer_id !== session.user.id) ?
       '<div class="box"><button class="btn ghost sm" data-action="report" data-kind="game" data-id="' + g.id + '" style="align-self:flex-start">Report this post</button></div>' : '';
     actions = actions + msgPoster + reportBtn;
     return '<article class="game">' + postedByBanner(g) +
