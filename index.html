@@ -843,7 +843,7 @@ body.signed-in .band{display:none}
         ? '<b>Portfolio:</b> ' + esc(x.portfolio_url || '—') + '<br><b>Bio:</b> ' + esc(x.bio || '—') + '<br><b>Schools and sports:</b> ' + esc(x.schools_sports || '—')
         : '<b>School / team name:</b> ' + esc(x.school || '—') + ' · <b>Team:</b> ' + esc(x.team || '—') + ' · <b>Role:</b> ' + esc(x.coach_role || '—');
       var chip = x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'dark' : 'warn';
-      return '<div class="panel"><div class="game-top"><strong style="font-size:17px">' + esc(x.display_name || '(no name)') + '</strong>' +
+      return '<div class="panel admin-item"><div class="game-top"><strong style="font-size:17px">' + esc(x.display_name || '(no name)') + '</strong>' +
         '<span><span class="chip">' + esc(ROLE_LABEL[x.role] || x.role) + '</span> <span class="chip ' + chip + '">' + esc(x.status) + '</span></span></div>' +
         '<p class="meta" style="line-height:1.8">' + details + '</p>' +
         '<div class="row" style="margin-top:12px"><button class="btn ok sm" data-action="approve" data-id="' + x.id + '" data-value="approved">Approve</button>' +
@@ -856,7 +856,7 @@ body.signed-in .band{display:none}
     var kindLabel = { message: 'Message', game: 'Game post', bio: 'Bio' };
     var heldHtml = heldList.length ? heldList.map(function (h) {
       var canRelease = h.kind === 'message' || h.kind === 'game';
-      return '<div class="panel"><div class="game-top"><strong>' + esc(kindLabel[h.kind] || h.kind) + ' from ' + esc(h.author_name) + '</strong><span class="chip warn">Held</span></div>' +
+      return '<div class="panel admin-item"><div class="game-top"><strong>' + esc(kindLabel[h.kind] || h.kind) + ' from ' + esc(h.author_name) + '</strong><span class="chip warn">Held</span></div>' +
         '<p class="meta" style="white-space:pre-wrap;margin:8px 0">' + esc(h.content) + '</p>' +
         '<div class="row">' + (canRelease ? '<button class="btn ok sm" data-action="release-held" data-id="' + h.id + '">' + (h.kind === 'game' ? 'Publish' : 'Deliver') + '</button>' : '') +
         '<button class="btn ghost sm" data-action="dismiss-held" data-id="' + h.id + '">Dismiss</button></div>' +
@@ -866,7 +866,7 @@ body.signed-in .band{display:none}
     var repList = repRes.error ? [] : (repRes.data || []);
     var repHtml = repList.length ? repList.map(function (r) {
       var isGame = r.kind === 'game';
-      return '<div class="panel"><div class="game-top"><strong>' + (isGame ? 'Game post' : 'Message') + ' reported by ' + esc(r.reporter_name) + '</strong><span class="chip warn">Reported</span></div>' +
+      return '<div class="panel admin-item"><div class="game-top"><strong>' + (isGame ? 'Game post' : 'Message') + ' reported by ' + esc(r.reporter_name) + '</strong><span class="chip warn">Reported</span></div>' +
         (r.reason ? '<p class="meta" style="margin:8px 0">Reason: ' + esc(r.reason) + '</p>' : '') +
         '<p class="meta" style="white-space:pre-wrap;margin:8px 0">' + esc(r.content || '') + '</p>' +
         '<div class="row">' + (isGame ? '<button class="btn dark sm" data-action="remove-game" data-id="' + r.id + '">Remove game</button>' : '') +
@@ -884,18 +884,23 @@ body.signed-in .band{display:none}
         (m.banned ? '<button class="btn ghost sm" data-action="set-banned" data-id="' + m.id + '" data-value="false">Unban</button>'
                   : '<button class="btn dark sm" data-action="set-banned" data-id="' + m.id + '" data-value="true">Ban</button>');
       var btnHtml = adminBtn + ' ' + banBtn;
-      return '<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><strong>' + esc(m.display_name) + '</strong> <span class="meta">' + esc(roleLabel) + ' · ' + esc(m.status || '') + '</span>' +
+      return '<div class="panel admin-item" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><strong>' + esc(m.display_name) + '</strong> <span class="meta">' + esc(roleLabel) + ' · ' + esc(m.status || '') + '</span>' +
         (m.is_admin ? ' <span class="chip">Admin</span>' : '') + (m.banned ? ' <span class="chip dark">Banned</span>' : '') + '</div><div>' + btnHtml + '</div>' +
         '<p class="msg" data-msg="admin-' + m.id + '" role="status" style="width:100%;margin:0"></p></div>';
     }).join('') : '<div class="empty"><strong>No members yet</strong></div>';
     var waiting = (pend.data || []).map(card).join('') ||'<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
     var decided = (done.data || []).map(card).join('') || '<div class="empty"><strong>No approved or rejected accounts yet</strong></div>';
+    function sec(id, title, sub, body) {
+      return '<h3 style="font:600 20px var(--display);margin:32px 0 12px">' + title + '</h3>' + (sub ? '<p class="sub">' + sub + '</p>' : '') +
+        '<input class="t admin-search" data-target="' + id + '" placeholder="Search ' + title.toLowerCase() + '" aria-label="Search ' + title.toLowerCase() + '" style="max-width:360px;margin:0 0 14px">' +
+        '<div id="' + id + '">' + body + '</div>';
+    }
     return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Admin</p><h2>Approvals</h2><p class="sub">Approve or reject photographers and coaches. Change any decision at any time below.</p></div></div>' +
-      '<h3 style="font:600 20px var(--display);margin:8px 0 12px">Reported</h3>' + repHtml +
-      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Held for review</h3>' + heldHtml +
-      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Waiting for review</h3>' + waiting +
-      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Approved and rejected</h3>' + decided +
-            '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Admins</h3><p class="sub">Admins can approve members, review held items and reports, and manage other admins.</p>' + memHtml + '</div>';
+      sec('adm-reported', 'Reported', '', repHtml) +
+      sec('adm-held', 'Held for review', '', heldHtml) +
+      sec('adm-waiting', 'Waiting for review', '', waiting) +
+      sec('adm-decided', 'Approved and rejected', '', decided) +
+      sec('adm-admins', 'Admins', 'Admins can approve members, review held items and reports, and manage other admins.', memHtml) + '</div>';
   }
 
   // ===== Account =====
@@ -998,6 +1003,17 @@ body.signed-in .band{display:none}
   }
 
   // ===== Events =====
+  document.addEventListener('input', function (e) {
+    var box = e.target.closest && e.target.closest('.admin-search');
+    if (!box) return;
+    var q = box.value.trim().toLowerCase();
+    var holder = document.getElementById(box.getAttribute('data-target'));
+    if (!holder) return;
+    holder.querySelectorAll('.admin-item').forEach(function (el) {
+      el.style.display = !q || el.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+    });
+  });
+
   document.addEventListener('click', async function (e) {
     var go = e.target.closest('[data-go]');
     if (go) {
