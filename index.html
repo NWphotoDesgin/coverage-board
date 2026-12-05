@@ -694,7 +694,7 @@ body.signed-in .who{display:block}
       var ur = await sb.auth.updateUser({ password: p1 });
       btn.disabled = false;
       if (ur.error) { setMsg('np-msg', ur.error.message, 'err'); return; }
-      view = 'board'; await loadSession(); render();
+      view = 'home'; await loadSession(); render();
       return;
     }
     if (action === 'signout') { await sb.auth.signOut(); view = 'home'; render(); return; }
@@ -765,6 +765,8 @@ body.signed-in .who{display:block}
   }
 
   // ===== Start =====
+  // A password-reset link carries type=recovery in its hash; show the new-password screen for it.
+  if (/type=recovery/.test(location.hash)) view = 'newpass';
   // Show the page right away, then load the signed-in state and redraw.
   render();
   (async function init() {
