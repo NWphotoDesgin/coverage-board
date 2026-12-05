@@ -1234,7 +1234,7 @@ body.signed-in .band{display:none}
       e.preventDefault();
       var rk = btn.getAttribute('data-kind');
       var rid = btn.getAttribute('data-id');
-      var why = window.prompt(rk === 'game' ? 'Why are you reporting this game post? (optional)' : 'Why are you reporting this message? (optional)', '');
+      var why = window.prompt((rk === 'game' ? 'Why are you reporting this game post?' : 'Why are you reporting this message?') + ' (optional)\n\nMisuse of reports, such as false or bad-faith reports, may get your account banned.', '');
       if (why === null) return;
       var rr = await sb.rpc('report_content', { p_kind: rk, p_target: rid, p_reason: why });
       if (rr.error) { alert(rr.error.message); return; }
