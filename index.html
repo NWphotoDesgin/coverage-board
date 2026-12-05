@@ -181,6 +181,29 @@ textarea.t{min-height:84px;resize:vertical}
   nav.tabs button{padding:7px 9px;font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Signed-in look: dark green bar, mint page, signed-in strip */
+body.signed-in{background:#e8f0ea}
+body.signed-in .topbar{background:#14201b;border-bottom-color:#14201b}
+body.signed-in .topbar .brand,body.signed-in nav.tabs button{color:#fff}
+body.signed-in nav.tabs button:hover{background:#26382f}
+body.signed-in nav.tabs button[aria-current="page"]{background:#fff;color:#14201b}
+body.signed-in nav.tabs button.cta{background:var(--accent);color:#fff}
+.who{display:none;background:#26382f;color:#dfe9e2;font:500 13px var(--body);padding:6px 0}
+body.signed-in .who{display:block}
+.who b{color:#fff}
+.dash-hello{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin:8px 0 24px}
+.dash-hello h1{font-size:clamp(32px,4vw,46px);margin:4px 0 0}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:32px}
+.dash-card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);text-decoration:none;color:inherit;display:block;cursor:pointer;background-image:none;text-align:left;font:inherit}
+.dash-card h3{font:600 20px var(--display);margin:0 0 6px}
+.dash-card p{margin:0;color:var(--muted);font-size:14px}
+.dash-card .go{display:inline-block;margin-top:12px;color:var(--accent);font-weight:600;font-size:14px}
+.dash-next{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:40px}
+.dash-next h2{font:600 22px var(--display);margin:0 0 12px}
+.dash-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.dash-row:first-of-type{border-top:0}
+.dash-row span{color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
@@ -192,6 +215,7 @@ textarea.t{min-height:84px;resize:vertical}
     </button>
     <nav class="tabs" id="nav" aria-label="Main"></nav>
   </div>
+  <div class="who" id="who"><div class="wrap" style="padding-top:6px;padding-bottom:6px" id="who-text"></div></div>
 </header>
 
 <main id="app"></main>
@@ -272,7 +296,7 @@ textarea.t{min-height:84px;resize:vertical}
   }
   sb.auth.onAuthStateChange(async function (event) {
     if (event === 'PASSWORD_RECOVERY') { view = 'newpass'; render(); return; }
-    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') { await loadSession(); if (event === 'SIGNED_IN' && view !== 'newpass') view = 'board'; render(); }
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') { await loadSession(); if (event === 'SIGNED_IN' && view !== 'newpass') view = 'home'; render(); }
   });
 
   // ===== Navigation =====
@@ -287,9 +311,46 @@ textarea.t{min-height:84px;resize:vertical}
     } else {
       items.push(['signin', 'Sign in']);
     }
+    document.body.classList.toggle('signed-in', !!profile);
+    var whoText = document.getElementById('who-text');
+    if (whoText) whoText.innerHTML = profile ? 'Signed in as <b>' + esc(profile.display_name || 'Member') + '</b> · ' + esc(profile.role) + (profile.is_admin ? ' · admin' : '') : '';
     nav.innerHTML = items.map(function (i) {
       return '<button data-go="' + i[0] + '" aria-current="' + (view === i[0] ? 'page' : 'false') + '">' + esc(i[1]) + '</button>';
     }).join('') + (profile ? '' : '<button class="cta" data-go="signup" aria-current="' + (view === 'signup' ? 'page' : 'false') + '">Create account</button>');
+  }
+
+  // ===== Signed-in home =====
+  async function signedInHomeView() {
+    var name = profile.display_name || 'there';
+    var r = await sb.from('game_board').select('*').order('game_date').order('game_time').limit(3);
+    var upcoming = (r.data || []);
+    var cards = [];
+    function card(tab, title, text) { cards.push('<button class="dash-card" data-go="' + tab + '"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p><span class="go">Open →</span></button>'); }
+    card('board', 'Game board', 'See every posted game and what is still open.');
+    if (profile.role === 'photographer') {
+      card('post', 'Post a game', 'Add a game you plan to cover.');
+      card('shots', 'Shot list', 'Your game-day shot list and requests.');
+    }
+    if (profile.role === 'coach') {
+      card('coach', 'My teams', 'Your team, its schedule, and requests.');
+      card('wanted', 'Request coverage', 'Ask a photographer to cover a game.');
+    }
+    if (profile.role === 'family') {
+      card('wanted', 'Request coverage', 'Request coverage for your athlete by jersey number.');
+    }
+    if (profile.is_admin) card('approvals', 'Approvals', 'Review photographer and coach sign-ups.');
+    card('account', 'Your account', 'Profile and sign out.');
+    var rows = upcoming.length ? upcoming.map(function (g) {
+      var d = new Date(g.game_date + 'T' + (g.game_time || '12:00') + ':00');
+      return '<div class="dash-row"><div><strong>' + esc(g.school) + '</strong> · ' + esc(g.team) + '<br><span>' + esc(g.location) + '</span></div><span>' +
+        esc(d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })) + ' · ' + (g.wanted ? 'Coverage wanted' : 'Photographer booked') + '</span></div>';
+    }).join('') : '<p class="sub" style="margin:0">No games are posted yet.</p>';
+    return '<div class="wrap">' +
+      '<div class="dash-hello"><div><p class="eyebrow">Welcome back</p><h1>Hi, ' + esc(name) + '</h1></div>' +
+      '<button class="btn ghost" data-go="board">Full game board</button></div>' +
+      '<div class="dash-grid">' + cards.join('') + '</div>' +
+      '<section class="dash-next"><h2>Coming up on the board</h2>' + rows + '</section>' +
+      '</div>';
   }
 
   // ===== Landing page =====
@@ -572,7 +633,8 @@ textarea.t{min-height:84px;resize:vertical}
     renderNav();
     document.title = view === 'home' ? 'Coverage Board' : (TITLE[view] || 'Coverage Board') + ' · Coverage Board';
     var html = '';
-    if (view === 'home') html = homeView();
+    if (!profile && ['home', 'signin', 'signup', 'newpass', 'board'].indexOf(view) === -1) view = 'home';
+    if (view === 'home') html = profile ? await signedInHomeView() : homeView();
     else if (view === 'signin') html = signinView();
     else if (view === 'newpass') html = newPasswordView();
     else if (view === 'board') html = pendingBanner() + (await boardView());
@@ -708,7 +770,7 @@ textarea.t{min-height:84px;resize:vertical}
   (async function init() {
     try {
       await loadSession();
-      if (session && profile && view === 'home') view = 'board';
+      if (session && profile && view === 'home') view = 'home';
     } catch (err) {
       console.error('Session check failed', err);
     }
