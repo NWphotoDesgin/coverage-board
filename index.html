@@ -84,6 +84,12 @@ section.block.tight{padding:40px 0}
 .game-mini:last-child{margin-bottom:0}
 .game-mini .t{font:600 17px var(--body)}
 .game-mini .d{color:var(--muted);font-size:14px}
+.gm{display:grid;grid-template-columns:62px 1fr;gap:14px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:#fcfdfc}
+.gm:last-child{margin-bottom:0}
+.gm-date{background:var(--ink);color:#fff;border-radius:10px;text-align:center;padding:9px 0 8px}
+.gm-date b{display:block;font:600 24px/1 var(--body)}
+.gm-date span{display:block;margin-top:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.gm .top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#eef2ee;color:var(--ink-2)}
 .chip.accent{background:var(--accent-soft);color:var(--accent)}
 .chip.ok{background:var(--ok-soft);color:var(--ok)}
@@ -525,15 +531,19 @@ body.signed-in .band{display:none}
     if (!el) return;
     var r = await sb.from('game_board').select('*').order('game_date').order('game_time').limit(3);
     if (r.error || !(r.data || []).length) {
-      el.innerHTML = '<div class="game-mini"><p class="d" style="margin:0">' + (r.error ? 'Could not load games right now.' : 'No games posted yet. Check back soon.') + '</p></div>';
+      el.innerHTML = '<div class="game-mini" style="text-align:center;padding:22px 16px"><p class="t" style="margin:0 0 6px">' + (r.error ? 'Could not load games right now.' : 'No games posted yet') + '</p><p class="d" style="margin:0">' + (r.error ? 'Please try again in a moment.' : 'Photographers post the games they plan to cover, and they will show up here.') + '</p></div>';
       return;
     }
     el.innerHTML = r.data.map(function (g) {
       var chip = g.wanted ? '<span class="chip warn">Coverage wanted</span>' : (g.team_booked ? '<span class="chip dark">Full team booked</span>' : '<span class="chip ok">Photographer booked</span>');
       var by = g.poster_role === 'photographer' ? 'Posted by photographer' : g.poster_role === 'coach' ? 'Posted by coach' : 'Posted by family';
-      return '<div class="game-mini">' + chip + '<p class="t" style="margin:8px 0 2px">' + esc(g.school) + (g.opponent ? ' vs. ' + esc(g.opponent) : '') + '</p>' +
-        '<p class="d" style="margin:0">' + esc(dateLabel(g.game_date, g.game_time)) + ' · ' + esc(g.location || '') + '</p>' +
-        '<p class="d" style="margin:6px 0 0">' + esc(by) + ' · ' + esc(g.poster_name || 'Member') + '</p></div>';
+      var dt = new Date(g.game_date + 'T00:00:00');
+      var clock = '';
+      if (g.game_time) { var tp = String(g.game_time).slice(0, 5).split(':'), th = Number(tp[0]); clock = ((th % 12) || 12) + ':' + tp[1] + (th >= 12 ? ' PM' : ' AM'); }
+      return '<div class="gm"><div class="gm-date"><b>' + dt.getDate() + '</b><span>' + dt.toLocaleDateString(undefined, { month: 'short' }) + '</span></div>' +
+        '<div><div class="top"><p class="t" style="margin:0;font:600 16px var(--body)">' + esc(g.school) + (g.opponent ? ' vs. ' + esc(g.opponent) : '') + '</p>' + chip + '</div>' +
+        '<p class="d" style="margin:6px 0 0">' + esc([clock, g.location].filter(Boolean).join(' · ')) + '</p>' +
+        '<p class="d" style="margin:4px 0 0">' + esc(by) + ' · ' + esc(g.poster_name || 'Member') + '</p></div></div>';
     }).join('');
   }
   function homeView() {
