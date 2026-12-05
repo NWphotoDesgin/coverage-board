@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game details · Coverage Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1b18;--ink-2:#4a463f;--muted:#7a746a;--line:#e4dfd5;--bg:#f7f4ee;--panel:#fff;--accent:#8a3b12;--ok:#2f6b3a;--warn:#9a5b00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 'Public Sans',system-ui,sans-serif}
+a{color:var(--accent)}
+.top{background:var(--ink);color:#fff;display:flex;align-items:center;gap:16px;padding:14px 24px;flex-wrap:wrap}
+.top .brand{font:700 20px 'Newsreader',Georgia,serif;text-decoration:none;color:#fff;margin-right:auto}
+.top a.nav{color:#fff;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px}
+.wrap{max-width:860px;margin:0 auto;padding:32px 24px 56px}
+.eyebrow{font:600 12px 'Public Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0}
+h1{font:700 clamp(30px,4vw,44px)/1.1 'Newsreader',Georgia,serif;margin:6px 0 4px}
+h2{font:600 22px 'Newsreader',Georgia,serif;margin:28px 0 10px}
+.meta{color:var(--ink-2);margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+.chip{display:inline-block;font:600 12px 'Public Sans',sans-serif;padding:3px 9px;border-radius:999px;background:#ece8df;color:var(--ink-2);margin-right:6px}
+.chip.ok{background:#dcebdc;color:var(--ok)}
+.chip.warn{background:#f7e7cc;color:var(--warn)}
+.pkg{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.pkg:first-child{border-top:0}
+.pkg small{display:block;color:var(--muted)}
+.price{font-weight:700;white-space:nowrap}
+.btn{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;margin-top:8px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid #cfc8ba}
+.empty{padding:60px 12px;text-align:center;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="board.html">Coverage Board</a>
+  <a class="nav" href="board.html">Game board</a>
+  <a class="nav" href="index.html">Sign in</a>
+</header>
+<main class="wrap" id="app"><div class="empty">Loading game…</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  var SUPABASE_URL = 'https://pkrmpjqtindewxonvqyr.supabase.co';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrcm1wanF0aW5kZXd4b252cXlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Mzg1NTAsImV4cCI6MjExMjAxNDU1MH0.4czOv2Ue37adxNUQvcLpS13RPsE-tO0yLvNhgGliJQI';
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  var app = document.getElementById('app');
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(c) { return !c ? 'Free' : '$' + (c / 100).toFixed(0); }
+  function when(d, t) {
+    var dt = new Date(d + 'T' + (t || '12:00') + ':00');
+    return dt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + (t ? ' · ' + dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
+  }
+  function fail(msg) { app.innerHTML = '<div class="empty"><strong>' + esc(msg) + '</strong><a href="board.html">Back to the game board</a></div>'; }
+
+  var id = new URLSearchParams(location.search).get('id');
+  if (!id) { fail('This game link is missing its ID.'); return; }
+
+  sb.from('game_board').select('*').eq('id', id).maybeSingle().then(function (r) {
+    if (r.error) { fail('Could not load this game.'); return; }
+    var g = r.data;
+    if (!g) { fail('This game is no longer on the board.'); return; }
+    var left = Math.max(0, g.capacity - g.requests_count);
+    var status = g.wanted ? '<span class="chip warn">Coverage wanted</span>' : '<span class="chip ok">Photographer booked</span>';
+    var spots = g.wanted ? '' : '<span class="chip">' + left + ' of ' + g.capacity + ' spots open</span>';
+    var pkgs = (g.packages || []);
+    var pkgHtml = g.wanted ? '<p class="meta">No packages yet. The coach or family can ask for coverage.</p>' :
+      (pkgs.length ? pkgs.map(function (x) {
+        return '<div class="pkg"><div><strong>' + esc(x.name) + '</strong></div><div class="price">' + esc(money(x.price_cents)) + '</div></div>';
+      }).join('') : '<p class="meta">The photographer has not listed packages for this game yet. Ask them about pricing.</p>');
+    var plan = (g.plan_wants || g.plan_provides) ?
+      '<div class="card">' +
+        (g.plan_wants ? '<p style="margin:0 0 12px"><strong>What the photographer wants to cover</strong><br>' + esc(g.plan_wants) + '</p>' : '') +
+        (g.plan_provides ? '<p style="margin:0"><strong>What they will provide</strong><br>' + esc(g.plan_provides) + '</p>' : '') +
+      '</div>' : '';
+    var poster = g.poster_name ? '<div class="card"><p class="eyebrow" style="margin-bottom:6px">' + (g.poster_role === 'photographer' ? 'Photographer' : g.poster_role === 'coach' ? 'Posted by a coach' : 'Posted by a parent or family') + '</p>' +
+      '<strong style="font-size:18px">' + esc(g.poster_name) + '</strong>' +
+      (g.poster_bio ? '<p class="meta" style="margin-top:8px">' + esc(g.poster_bio) + '</p>' : '') +
+      (g.poster_portfolio ? '<p style="margin:12px 0 0"><a href="' + esc(g.poster_portfolio) + '" target="_blank" rel="noopener">View the portfolio</a></p>' : '') + '</div>' : '';
+
+    document.title = esc(g.school) + ' · Coverage Board';
+    app.innerHTML =
+      '<p class="eyebrow">' + (g.wanted ? 'Coverage wanted' : 'Game details') + '</p>' +
+      '<h1>' + esc(g.school) + '</h1>' +
+      '<p class="meta" style="font-size:17px">' + esc(g.team) + '</p>' +
+      '<div style="margin-top:12px">' + status + spots + '</div>' +
+      '<div class="card"><p style="margin:0 0 6px"><strong>' + esc(when(g.game_date, g.game_time)) + '</strong></p><p class="meta">' + esc(g.location) + '</p></div>' +
+      '<h2>Packages and prices</h2><div class="card">' + pkgHtml + '</div>' +
+      plan + poster +
+      '<div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">' +
+        '<a class="btn" href="index.html">Sign in to request coverage</a>' +
+        '<a class="btn ghost" href="board.html">Back to the game board</a></div>';
+  });
+})();
+</script>
+</body>
+</html>

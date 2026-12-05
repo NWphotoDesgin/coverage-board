@@ -104,7 +104,7 @@ a{color:inherit}
   var filter = 'all';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(c) { return c == null ? 'Price to be discussed' : '$' + (c / 100).toFixed(0); }
+  function money(c) { return !c ? 'Free' : '$' + (c / 100).toFixed(0); }
   function initials(name) { return (name || '?').split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
   function dateCell(d, t) {
     var dt = new Date(d + 'T' + (t || '12:00') + ':00');
@@ -128,15 +128,17 @@ a{color:inherit}
       '<div class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div></div>';
   }
   function actionCell(g) {
-    if (!g.wanted && Math.max(0, g.capacity - g.requests_count) === 0) return '<span class="chip dark">Full</span>';
-    return '<a href="index.html">Sign in to request</a>';
+    var details = '<a href="game.html?id=' + esc(g.id) + '">View details</a>';
+    if (!g.wanted && Math.max(0, g.capacity - g.requests_count) === 0) return details + '<br><span class="chip dark">Full</span>';
+    return details + '<br><a href="index.html">Sign in to request</a>';
   }
   function row(g) {
     return '<div class="row">' +
       dateCell(g.game_date, g.game_time) +
       '<div class="game"><b>' + esc(g.school) + '</b><span>' + esc(g.team) + '</span>' +
         (g.plan_wants ? '<small class="plan"><strong>Covering:</strong> ' + esc(g.plan_wants) + '</small>' : '') +
-        (g.plan_provides ? '<small class="plan"><strong>Providing:</strong> ' + esc(g.plan_provides) + '</small>' : '') + '</div>' +
+        (g.plan_provides ? '<small class="plan"><strong>Providing:</strong> ' + esc(g.plan_provides) + '</small>' : '') +
+        (g.packages && g.packages.length ? '<small class="plan"><strong>Packages:</strong> ' + esc(g.packages.map(function (x) { return x.name + ' (' + money(x.price_cents) + ')'; }).join(', ')) + '</small>' : '') + '</div>' +
       '<div class="where">' + esc(g.location) + '</div>' +
       posterCell(g) +
       statusCell(g) +

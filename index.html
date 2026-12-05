@@ -182,6 +182,8 @@ textarea.t{min-height:84px;resize:vertical}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
+.pkg-pick{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff;cursor:pointer}
+.pkg-pick small{display:block;color:var(--muted)}
 /* Admin tab, pinned to the right of the nav */
 nav.tabs button.admin-tab{margin-left:auto;background:var(--accent);color:#fff;font-weight:600}
 nav.tabs button.admin-tab[aria-current="page"]{background:#fff;color:#14201b}
@@ -253,7 +255,7 @@ body.signed-in .who{display:block}
 
   // ===== Helpers =====
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(c) { return c == null ? 'Price to be discussed' : '$' + (c / 100).toFixed(0) + ' per family'; }
+  function money(c) { return !c ? 'Free' : '$' + (c / 100).toFixed(0) + ' per family'; }
   function initials(name) { return (name || '?').split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
   function dateLabel(d, t) {
     var dt = new Date(d + 'T' + (t || '12:00') + ':00');
@@ -315,7 +317,7 @@ body.signed-in .who{display:block}
   function renderNav() {
     var items = [['home', 'Home'], ['board', 'Game board']];
     if (profile) {
-      if (profile.role === 'photographer') items.push(['post', 'Post a game'], ['shots', 'Shot list']);
+      if (profile.role === 'photographer') items.push(['post', 'Post a game'], ['packages', 'My packages'], ['shots', 'Shot list']);
       if (profile.role === 'coach') items.push(['coach', 'My teams']);
       if (profile.role === 'coach' || profile.role === 'family') items.push(['wanted', 'Request coverage']);
       if (profile.status === 'approved') items.push(['messages', 'Messages']);
@@ -569,7 +571,22 @@ body.signed-in .who{display:block}
   }
 
   // ===== Photographer: post a game =====
-  function postView() {
+  // Standard packages this photographer offers, with their prices (blank price = free).
+  async function loadPackageChoices() {
+    var a = await sb.from('packages').select('*').order('sort');
+    var b = await sb.from('photographer_packages').select('*').eq('photographer_id', profile.id);
+    var mine = {};
+    (b.data || []).forEach(function (r) { mine[r.package_id] = r; });
+    return (a.data || []).filter(function (p) { return mine[p.id] && mine[p.id].enabled; }).map(function (p) {
+      return { id: p.id, name: p.name, description: p.description, price_cents: mine[p.id].price_cents || 0 };
+    });
+  }
+  async function postView() {
+    var pk = await loadPackageChoices();
+    var pkgHtml = pk.length ? pk.map(function (x) {
+      return '<label class="pkg-pick"><input type="checkbox" name="pkg" value="' + esc(x.id) + '" data-name="' + esc(x.name) + '" data-price="' + x.price_cents + '" checked>' +
+        '<span><strong>' + esc(x.name) + '</strong> · ' + (x.price_cents ? '$' + (x.price_cents / 100).toFixed(0) : 'Free') + (x.description ? '<small>' + esc(x.description) + '</small>' : '') + '</span></label>';
+    }).join('') : '<p class="note" style="margin:0">You have not chosen any packages yet. <button class="btn sm ghost" data-go="packages">Set up my packages</button></p>';
     return '<div class="wrap" style="max-width:820px">' +
       '<div class="pagehead"><div><p class="eyebrow">Photographer</p><h2>Post a game you will cover</h2><p class="sub">Families and coaches see this on the board right away.</p></div></div>' +
       '<form class="panel" id="post-form"><div class="form-grid">' +
@@ -578,10 +595,12 @@ body.signed-in .who{display:block}
         '<div><label class="f" for="p-d">Date</label><input class="t" id="p-d" type="date" required></div>' +
         '<div><label class="f" for="p-tm">Start time</label><input class="t" id="p-tm" type="time" required></div>' +
         '<div class="full"><label class="f" for="p-l">Location</label><input class="t" id="p-l" required></div>' +
-        '<div><label class="f" for="p-p">Price per family (USD, optional)</label><input class="t" id="p-p" type="number" min="0" placeholder="Leave blank to set later"></div>' +
         '<div><label class="f" for="p-c">Athletes you can shoot</label><input class="t" id="p-c" type="number" min="1" value="8" required></div>' +
         '<div class="full"><label class="f" for="p-u">Portfolio link</label><input class="t" id="p-u" type="url" placeholder="https://nwphoto.design"></div>' +
       '</div>' +
+      '<h3 style="font:600 20px var(--display);margin:28px 0 6px">Packages for this game</h3>' +
+      '<p class="sub" style="margin:0 0 12px">Only packages you offer appear here. Prices come from My packages, and blank prices show as Free.</p>' +
+      '<div>' + pkgHtml + '</div>' +
       '<h3 style="font:600 20px var(--display);margin:28px 0 6px">Your coverage plan</h3>' +
       '<p class="sub" style="margin:0 0 12px">Tell families and coaches what you want to cover and what you will deliver.</p>' +
       '<div class="form-grid">' +
@@ -590,6 +609,23 @@ body.signed-in .who{display:block}
       '</div>' +
       '<div class="row" style="margin-top:20px"><button class="btn" type="submit">Post game</button></div>' +
       '<p class="msg" id="post-msg" role="status"></p></form></div>';
+  }
+
+  // My packages: photographer chooses which standard packages they offer and sets their own prices.
+  async function packagesView() {
+    var a = await sb.from('packages').select('*').order('sort');
+    var b = await sb.from('photographer_packages').select('*').eq('photographer_id', profile.id);
+    var mine = {};
+    (b.data || []).forEach(function (r) { mine[r.package_id] = r; });
+    var rows = (a.data || []).map(function (p) {
+      var m = mine[p.id] || { enabled: false, price_cents: 0 };
+      return '<div class="panel pkg-row" data-pkg-row="' + esc(p.id) + '"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox"' + (m.enabled ? ' checked' : '') + '><strong style="font-size:17px">' + esc(p.name) + '</strong></label>' +
+        '<p class="meta" style="margin:8px 0 12px">' + esc(p.description || '') + '</p>' +
+        '<label class="f" style="margin-top:0">Your price (USD, leave blank for free)</label>' +
+        '<input class="t" type="number" min="0" style="max-width:220px" value="' + (m.price_cents ? (m.price_cents / 100) : '') + '"></div>';
+    }).join('');
+    return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Photographer</p><h2>My packages</h2><p class="sub">Choose the packages you offer and set your own prices. Blank means free.</p></div></div>' +
+      rows + '<div class="row" style="margin-top:12px"><button class="btn" data-action="save-packages">Save packages</button></div><p class="msg" data-msg="pkg-msg" role="status"></p></div>';
   }
 
   // ===== Coach or family: request coverage =====
@@ -708,7 +744,7 @@ body.signed-in .who{display:block}
   }
 
   // ===== Render =====
-  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', post: 'Post a game', wanted: 'Request coverage', shots: 'Shot list', coach: 'My teams', approvals: 'Admin', account: 'Account' };
+  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', packages: 'My packages', post: 'Post a game', wanted: 'Request coverage', shots: 'Shot list', coach: 'My teams', approvals: 'Admin', account: 'Account' };
   async function render() {
     if (view !== 'thread') stopThreadRefresh();
     renderNav();
@@ -718,10 +754,11 @@ body.signed-in .who{display:block}
     if (view === 'home') html = profile ? await signedInHomeView() : homeView();
     else if (view === 'signin') html = signinView();
     else if (view === 'newpass') html = newPasswordView();
+    else if (view === 'packages') html = profile && profile.role === 'photographer' ? await packagesView() : '<div class="wrap"><div class="empty">Photographers only.</div></div>';
     else if (view === 'messages') html = profile && isApproved() ? await messagesView() : '<div class="wrap"><div class="empty"><strong>Messages open once your account is approved</strong></div></div>';
     else if (view === 'thread') html = profile && isApproved() && peerId ? await threadView() : '<div class="wrap"><div class="empty">Choose someone to message from the Messages page.</div></div>';
     else if (view === 'board') html = pendingBanner() + (await boardView());
-    else if (view === 'post') html = pendingBanner() + (isApproved() && profile.role === 'photographer' ? postView() : '<div class="wrap"><div class="empty"><strong>Posting is for approved photographers</strong>Your account must be approved before you can post games.</div></div>');
+    else if (view === 'post') html = pendingBanner() + (isApproved() && profile.role === 'photographer' ? await postView() : '<div class="wrap"><div class="empty"><strong>Posting is for approved photographers</strong>Your account must be approved before you can post games.</div></div>');
     else if (view === 'wanted') html = pendingBanner() + (profile && (profile.role === 'coach' || profile.role === 'family') ? wantedView() : '<div class="wrap"><div class="empty">Sign in as a coach or family member to request coverage.</div></div>');
     else if (view === 'shots') html = profile && profile.role === 'photographer' ? await shotsView() : '<div class="wrap"><div class="empty">The shot list is for photographers.</div></div>';
     else if (view === 'coach') html = profile && profile.role === 'coach' && isApproved() ? await coachView() : '<div class="wrap"><div class="empty">Your team list unlocks once your coach account is approved.</div></div>';
@@ -846,6 +883,18 @@ body.signed-in .who{display:block}
       await sb.from(table).update({ done: btn.getAttribute('data-value') === '1' }).eq('id', btn.getAttribute('data-id'));
       render(); return;
     }
+    if (action === 'save-packages') {
+      var rowsToSave = [];
+      document.querySelectorAll('[data-pkg-row]').forEach(function (el) {
+        var raw = el.querySelector('input[type=number]').value;
+        rowsToSave.push({ photographer_id: profile.id, package_id: el.getAttribute('data-pkg-row'), enabled: el.querySelector('input[type=checkbox]').checked, price_cents: raw === '' ? 0 : Math.round(Number(raw) * 100) });
+      });
+      btn.disabled = true;
+      var up = await sb.from('photographer_packages').upsert(rowsToSave);
+      btn.disabled = false;
+      setMsg('pkg-msg', up.error ? up.error.message : 'Packages saved. They now appear when you post a game.', up.error ? 'err' : 'ok');
+      return;
+    }
     if (action === 'switch-role') {
       var newRole = document.getElementById('role-switch').value;
       btn.disabled = true;
@@ -870,10 +919,15 @@ body.signed-in .who{display:block}
   document.addEventListener('submit', async function (e) {
     if (e.target.id === 'post-form') {
       e.preventDefault();
+      var picked = [];
+      document.querySelectorAll('input[name="pkg"]:checked').forEach(function (c) {
+        picked.push({ id: c.value, name: c.getAttribute('data-name'), price_cents: Number(c.getAttribute('data-price')) || 0 });
+      });
+      var fromPrice = picked.length ? Math.min.apply(null, picked.map(function (x) { return x.price_cents; })) : 0;
       var pr = await sb.from('games').insert({
         photographer_id: profile.id, school: v('p-s'), team: v('p-t'), game_date: v('p-d'), game_time: v('p-tm') || null,
-        location: v('p-l'), price_cents: v('p-p') === '' ? null : Math.round(Number(v('p-p')) * 100), capacity: Number(v('p-c')), portfolio_url: v('p-u') || null, wanted: false,
-        plan_wants: v('p-wants') || null, plan_provides: v('p-provides') || null
+        location: v('p-l'), price_cents: fromPrice, capacity: Number(v('p-c')), portfolio_url: v('p-u') || null, wanted: false,
+        plan_wants: v('p-wants') || null, plan_provides: v('p-provides') || null, packages: picked
       });
       var m = document.getElementById('post-msg');
       m.textContent = pr.error ? pr.error.message : 'Game posted to the board.'; m.className = 'msg ' + (pr.error ? 'err' : 'ok');
