@@ -577,9 +577,14 @@ body.signed-in .who{display:block}
     var b = await sb.from('photographer_packages').select('*').eq('photographer_id', profile.id);
     var mine = {};
     (b.data || []).forEach(function (r) { mine[r.package_id] = r; });
-    return (a.data || []).filter(function (p) { return mine[p.id] && mine[p.id].enabled; }).map(function (p) {
+    var standard = (a.data || []).filter(function (p) { return mine[p.id] && mine[p.id].enabled; }).map(function (p) {
       return { id: p.id, name: p.name, description: p.description, price_cents: mine[p.id].price_cents || 0 };
     });
+    var c = await sb.from('custom_packages').select('*').eq('photographer_id', profile.id).eq('enabled', true).order('created_at');
+    var custom = (c.data || []).map(function (x) {
+      return { id: 'custom:' + x.id, name: x.name, description: x.description, price_cents: x.price_cents || 0 };
+    });
+    return standard.concat(custom);
   }
   async function postView() {
     var pk = await loadPackageChoices();
@@ -616,17 +621,30 @@ body.signed-in .who{display:block}
   async function packagesView() {
     var a = await sb.from('packages').select('*').order('sort');
     var b = await sb.from('photographer_packages').select('*').eq('photographer_id', profile.id);
+    var c = await sb.from('custom_packages').select('*').eq('photographer_id', profile.id).order('created_at');
     var mine = {};
     (b.data || []).forEach(function (r) { mine[r.package_id] = r; });
     var rows = (a.data || []).map(function (p) {
       var m = mine[p.id] || { enabled: false, price_cents: 0 };
+      var sug = p.suggested_cents ? '<p class="meta" style="margin:8px 0 0;font-size:13px">Suggested: <strong>$' + (p.suggested_cents / 100).toFixed(0) + '</strong> <button class="btn ghost sm" data-action="use-suggested" data-id="' + esc(p.id) + '" data-price="' + (p.suggested_cents / 100) + '">Use suggested price</button></p>' : '';
       return '<div class="panel pkg-row" data-pkg-row="' + esc(p.id) + '"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox"' + (m.enabled ? ' checked' : '') + '><strong style="font-size:17px">' + esc(p.name) + '</strong></label>' +
         '<p class="meta" style="margin:8px 0 12px">' + esc(p.description || '') + '</p>' +
-        '<label class="f" style="margin-top:0">Your price (USD, leave blank for free)</label>' +
-        '<input class="t" type="number" min="0" style="max-width:220px" value="' + (m.price_cents ? (m.price_cents / 100) : '') + '"></div>';
+        '<label class="f" style="margin-top:0">Your price (USD, blank = free)</label>' +
+        '<input class="t" type="number" min="0" style="max-width:220px" value="' + (m.price_cents ? (m.price_cents / 100) : '') + '">' + sug + '</div>';
     }).join('');
-    return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Photographer</p><h2>My packages</h2><p class="sub">Choose the packages you offer and set your own prices. Blank means free.</p></div></div>' +
-      rows + '<div class="row" style="margin-top:12px"><button class="btn" data-action="save-packages">Save packages</button></div><p class="msg" data-msg="pkg-msg" role="status"></p></div>';
+    var customRows = (c.data || []).map(function (x) {
+      return '<div class="panel" data-custom-row="' + esc(x.id) + '"><div class="game-top"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-custom-toggle="' + esc(x.id) + '"' + (x.enabled ? ' checked' : '') + '><strong style="font-size:17px">' + esc(x.name) + '</strong></label>' +
+        '<span><span class="chip">' + (x.price_cents ? '$' + (x.price_cents / 100).toFixed(0) : 'Free') + '</span></span></div>' +
+        '<p class="meta" style="margin:8px 0 12px">' + esc(x.description || '') + '</p>' +
+        '<button class="btn ghost sm" data-action="delete-custom" data-id="' + esc(x.id) + '">Delete</button></div>';
+    }).join('') || '<p class="sub" style="margin:0 0 12px">You have no custom packages yet.</p>';
+    return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Photographer</p><h2>My packages</h2><p class="sub">Choose the packages you offer and set your own prices. Blank means free. Suggested prices are starting points only.</p></div></div>' +
+      rows + '<div class="row" style="margin-top:12px"><button class="btn" data-action="save-packages">Save packages</button></div><p class="msg" data-msg="pkg-msg" role="status"></p>' +
+      '<h2 style="margin-top:36px">Your custom packages</h2>' + customRows +
+      '<div class="panel" style="margin-top:12px"><label class="f" for="cp-name" style="margin-top:0">Package name</label><input class="t" id="cp-name" maxlength="80" placeholder="e.g. Playoff game package">' +
+      '<label class="f" for="cp-desc">What it includes</label><textarea class="t" id="cp-desc" rows="2" placeholder="Describe the coverage"></textarea>' +
+      '<label class="f" for="cp-price">Price (USD, blank = free)</label><input class="t" id="cp-price" type="number" min="0" style="max-width:220px">' +
+      '<div class="row" style="margin-top:12px"><button class="btn" data-action="add-custom">Add custom package</button></div><p class="msg" data-msg="cp-msg" role="status"></p></div></div>';
   }
 
   // ===== Coach or family: request coverage =====
@@ -884,6 +902,27 @@ body.signed-in .who{display:block}
       await sb.from(table).update({ done: btn.getAttribute('data-value') === '1' }).eq('id', btn.getAttribute('data-id'));
       render(); return;
     }
+    if (action === 'use-suggested') {
+      var rowEl = document.querySelector('[data-pkg-row="' + btn.getAttribute('data-id') + '"]');
+      if (rowEl) { rowEl.querySelector('input[type=number]').value = btn.getAttribute('data-price'); rowEl.querySelector('input[type=checkbox]').checked = true; }
+      return;
+    }
+    if (action === 'add-custom') {
+      var cn = document.getElementById('cp-name').value.trim();
+      var cpr = document.getElementById('cp-price').value;
+      if (!cn) { setMsg('cp-msg', 'Give the package a name.', 'err'); return; }
+      btn.disabled = true;
+      var ci = await sb.from('custom_packages').insert({ photographer_id: profile.id, name: cn, description: document.getElementById('cp-desc').value.trim() || null, price_cents: cpr === '' ? 0 : Math.round(Number(cpr) * 100), enabled: true });
+      btn.disabled = false;
+      if (ci.error) { setMsg('cp-msg', ci.error.message, 'err'); return; }
+      render(); return;
+    }
+    if (action === 'delete-custom') {
+      if (!confirm('Delete this custom package? It will no longer be offered on new games.')) return;
+      var cd = await sb.from('custom_packages').delete().eq('id', btn.getAttribute('data-id'));
+      if (cd.error) { alert(cd.error.message); return; }
+      render(); return;
+    }
     if (action === 'save-packages') {
       var rowsToSave = [];
       document.querySelectorAll('[data-pkg-row]').forEach(function (el) {
@@ -892,6 +931,13 @@ body.signed-in .who{display:block}
       });
       btn.disabled = true;
       var up = await sb.from('photographer_packages').upsert(rowsToSave);
+      if (!up.error) {
+        var toggles = [];
+        document.querySelectorAll('[data-custom-toggle]').forEach(function (cb) {
+          toggles.push(sb.from('custom_packages').update({ enabled: cb.checked }).eq('id', cb.getAttribute('data-custom-toggle')));
+        });
+        await Promise.all(toggles);
+      }
       btn.disabled = false;
       setMsg('pkg-msg', up.error ? up.error.message : 'Packages saved. They now appear when you post a game.', up.error ? 'err' : 'ok');
       return;
