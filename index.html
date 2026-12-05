@@ -294,6 +294,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 .posted-by span{font-weight:500;letter-spacing:.08em}
 .row>*{flex:1 1 180px}
 .band{overflow:hidden;background:var(--ink);color:var(--canvas);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+body.signed-in .band{display:none}
 .band-track{display:flex;width:max-content;animation:band-scroll 30s linear infinite;padding:12px 0}
 .band-track span{font:500 13px/1 var(--body);text-transform:uppercase;letter-spacing:.12em;white-space:nowrap;padding-right:28px}
 @keyframes band-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
