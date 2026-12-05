@@ -701,11 +701,12 @@ body.signed-in .band{display:none}
     return '<div class="wrap" style="max-width:520px;padding-top:56px">' +
       '<p class="eyebrow">Password reset</p><h1 style="font-size:40px">Set a new password</h1>' +
       '<p class="sub">Choose a password of at least 8 characters.</p>' +
-      '<div class="panel" style="margin-top:24px"><label class="f" for="np-password">New password</label>' +
-      '<input class="t" id="np-password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">' +
+      '<div class="panel" style="margin-top:24px;padding:28px"><label class="f" for="np-password">New password</label>' +
+      '<input class="t" id="np-password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" style="margin-bottom:20px">' +
       '<label class="f" for="np-confirm">Type it again</label>' +
-      '<div class="row"><input class="t" id="np-confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Same password"><button class="btn" data-action="set-password">Save password</button></div>' +
-      '<p class="msg" data-msg="np-msg" role="status"></p></div></div>';
+      '<input class="t" id="np-confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Same password" style="margin-bottom:24px">' +
+      '<button class="btn" data-action="set-password" style="width:100%">Save password</button>' +
+      '<p class="msg" data-msg="np-msg" role="status" style="margin-top:14px"></p></div></div>';
   }
 
   // ===== Board =====
