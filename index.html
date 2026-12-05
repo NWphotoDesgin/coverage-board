@@ -88,7 +88,9 @@ h2{margin:18px 0 8px;font-size:24px}
     if (!raw) return;
     var pending = JSON.parse(raw);
     var u = (await sb.auth.getUser()).data.user;
-    var ins = await sb.from('profiles').insert({ id: u.id, role: pending.role, display_name: pending.name || null });
+    var row = { id: u.id, role: pending.role, display_name: pending.name || null };
+    ['bio','portfolio_url','schools_sports','school','team','school_email','coach_role'].forEach(function (k) { if (pending[k]) row[k] = pending[k]; });
+    var ins = await sb.from('profiles').insert(row);
     if (!ins.error) { try { localStorage.removeItem('coverageBoardPendingSignup'); } catch (e) {} await loadProfile(); }
   }
   async function loadProfile() {
@@ -97,9 +99,38 @@ h2{margin:18px 0 8px;font-size:24px}
     profile = r.data;
   }
 
+  function isApproved() { return profile && profile.status === 'approved'; }
+  function pendingBanner() {
+    if (!profile || profile.role === 'family' || profile.status === 'approved') return '';
+    var text = profile.status === 'rejected'
+      ? 'Your application was not approved. Contact Northwest Photography if you think this is a mistake.'
+      : 'Your account is pending review. You can browse the board now. Posting games and claiming teams unlock once we approve you.';
+    return '<div class="panel"><strong>' + esc(text) + '</strong></div>';
+  }
+
+  // ===== Admin: approvals =====
+  async function approvalsView() {
+    var r = await sb.from('profiles').select('id,role,display_name,status,bio,portfolio_url,schools_sports,school,team,school_email,coach_role,created_at').neq('role', 'family').order('created_at');
+    if (r.error) return '<p class="meta">Could not load: ' + esc(r.error.message) + '</p>';
+    var rows = r.data || [];
+    if (!rows.length) return '<div class="panel">No photographers or coaches have signed up yet.</div>';
+    return rows.map(function (x) {
+      var details = x.role === 'photographer'
+        ? 'Portfolio: ' + esc(x.portfolio_url || '—') + '<br>Bio: ' + esc(x.bio || '—') + '<br>Schools and sports: ' + esc(x.schools_sports || '—')
+        : 'School: ' + esc(x.school || '—') + ' · Team: ' + esc(x.team || '—') + '<br>School email: ' + esc(x.school_email || '—') + ' · Role: ' + esc(x.coach_role || '—');
+      return '<div class="panel"><strong>' + esc(x.display_name || '(no name)') + '</strong> <span class="tag">' + esc(x.role) + '</span> <span class="pill">' + esc(x.status) + '</span>' +
+        '<p class="meta">' + details + '</p>' +
+        '<div class="row"><button class="btn" data-approve="' + x.id + '|approved">Approve</button>' +
+        '<button class="btn dark" data-approve="' + x.id + '|rejected">Reject</button>' +
+        '<button class="btn ghost" data-approve="' + x.id + '|pending">Set to pending</button></div>' +
+        '<div class="msg" data-msg="' + x.id + '" role="status"></div></div>';
+    }).join('');
+  }
+
   function renderNav() {
     var items = [['board', 'Game board']];
     if (profile) {
+      if (profile.is_admin) items.push(['approvals', 'Approvals']);
       if (profile.role === 'photographer') items.push(['post', 'Post a game'], ['shots', 'My shot list']);
       if (profile.role === 'coach') items.push(['coach', 'Coach']);
       items.push(['account', 'Account']);
@@ -149,7 +180,7 @@ h2{margin:18px 0 8px;font-size:24px}
           '<div><label for="a-' + g.id + '">Athlete first name</label><input id="a-' + g.id + '"></div>' +
           '<button class="btn" data-request="' + g.id + '">Request coverage</button></div>';
       }
-      if (profile && profile.role === 'coach') {
+      if (profile && profile.role === 'coach' && isApproved()) {
         action = '<div class="row"><button class="btn dark" data-claim="' + esc(g.school) + '|' + esc(g.team) + '">Claim this team</button></div>';
       }
       return '<div class="panel">' + head + body + action + '<div class="msg" data-msg="' + g.id + '" role="status"></div></div>';
@@ -214,11 +245,13 @@ h2{margin:18px 0 8px;font-size:24px}
     if (view === 'signin' || (!profile && view !== 'board')) html = signInView();
     else if (profile === null && view === 'board') html = await boardView();
     else if (view === 'board') html = await boardView();
-    else if (view === 'post') html = postView();
+    else if (view === 'post') html = isApproved() ? postView() : '<div class="panel">Posting unlocks after your account is approved.</div>';
     else if (view === 'shots') html = await shotsView();
-    else if (view === 'coach') html = await coachView();
+    else if (view === 'coach') html = isApproved() ? await coachView() : '<div class="panel">Team claims unlock after your coach account is approved.</div>';
+    else if (view === 'approvals') html = profile && profile.is_admin ? await approvalsView() : '<div class="panel">Admins only.</div>';
     else if (view === 'account') html = accountView();
     if (view === 'signin' || view === 'account' || view === 'post') { /* static */ }
+    html = pendingBanner() + html;
     app.innerHTML = html;
     if (view === 'board' && !profile) {
       app.innerHTML = html + '<div class="panel"><strong>Sign in to request coverage or claim a team.</strong> <button class="btn" data-v="signin">Sign in</button></div>';
@@ -270,6 +303,13 @@ h2{margin:18px 0 8px;font-size:24px}
       if (!label) { m2.textContent = 'Pick a shot first.'; return; }
       var sh = await sb.from('team_shots').insert({ game_id: gid, label: label });
       m2.textContent = sh.error ? sh.error.message : 'Shot requested: ' + label + '.';
+    }
+    if (t.hasAttribute('data-approve')) {
+      var ap = t.getAttribute('data-approve').split('|');
+      var am = document.querySelector('[data-msg="' + ap[0] + '"]');
+      var up = await sb.from('profiles').update({ status: ap[1] }).eq('id', ap[0]);
+      if (up.error) { am.textContent = up.error.message; return; }
+      render();
     }
     if (t.hasAttribute('data-done')) {
       var p = t.getAttribute('data-done').split('|');

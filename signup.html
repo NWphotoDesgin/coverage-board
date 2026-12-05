@@ -29,6 +29,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 .msg{font-size:14px;color:var(--muted);min-height:1.4em;margin-top:10px}
 .note{font-size:13px;color:var(--muted);margin-top:14px}
 @media(max-width:600px){.roles{grid-template-columns:1fr}}
+.hidden{display:none}
+textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;border-radius:6px}
 </style>
 </head>
 <body>
@@ -53,6 +55,28 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
     <label class="f" for="email">Email</label>
     <input class="t" id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
 
+    <div id="f-photo" class="extra hidden">
+      <p class="note" style="margin:16px 0 0">Photographers are reviewed before posting games.</p>
+      <label class="f" for="portfolio">Portfolio link</label>
+      <input class="t" id="portfolio" type="url" placeholder="https://your-portfolio.com">
+      <label class="f" for="bio">Short bio</label>
+      <textarea class="t" id="bio" rows="3" placeholder="Who you are and the work you do"></textarea>
+      <label class="f" for="sports">Schools and sports you cover</label>
+      <input class="t" id="sports" placeholder="e.g. Barrington football, Fremd tennis">
+    </div>
+
+    <div id="f-coach" class="extra hidden">
+      <p class="note" style="margin:16px 0 0">Coaches are verified before they can claim a team.</p>
+      <label class="f" for="school">School</label>
+      <input class="t" id="school" placeholder="School name">
+      <label class="f" for="team">Team</label>
+      <input class="t" id="team" placeholder="e.g. Varsity boys tennis">
+      <label class="f" for="schoolEmail">School email</label>
+      <input class="t" id="schoolEmail" type="email" placeholder="you@school.org">
+      <label class="f" for="coachRole">Your role</label>
+      <input class="t" id="coachRole" placeholder="e.g. Head coach, athletic director">
+    </div>
+
     <button type="submit" id="go">Send sign-in link</button>
     <div class="msg" id="msg" role="status" aria-live="polite"></div>
   </form>
@@ -76,6 +100,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 
   function isEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
 
+  function showExtras() {
+    var role = (form.querySelector('input[name="role"]:checked') || {}).value;
+    document.getElementById('f-photo').classList.toggle('hidden', role !== 'photographer');
+    document.getElementById('f-coach').classList.toggle('hidden', role !== 'coach');
+  }
+  form.querySelectorAll('input[name="role"]').forEach(function (r) { r.addEventListener('change', showExtras); });
+  showExtras();
+
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
     var role = (form.querySelector('input[name="role"]:checked') || {}).value;
@@ -86,7 +118,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 
     go.disabled = true; msg.textContent = 'Sending your link…';
     // Remember the role and name so index.html can create the profile after the link is used.
-    try { localStorage.setItem(PENDING_KEY, JSON.stringify({ role: role, name: name })); } catch (err) {}
+    var pending = { role: role, name: name };
+    if (role === 'photographer') {
+      pending.portfolio_url = document.getElementById('portfolio').value.trim();
+      pending.bio = document.getElementById('bio').value.trim();
+      pending.schools_sports = document.getElementById('sports').value.trim();
+      if (!pending.portfolio_url || !pending.bio || !pending.schools_sports) { msg.textContent = 'Add your portfolio link, bio, and the schools or sports you cover.'; return; }
+    }
+    if (role === 'coach') {
+      pending.school = document.getElementById('school').value.trim();
+      pending.team = document.getElementById('team').value.trim();
+      pending.school_email = document.getElementById('schoolEmail').value.trim();
+      pending.coach_role = document.getElementById('coachRole').value.trim();
+      if (!pending.school || !pending.team || !pending.school_email || !pending.coach_role) { msg.textContent = 'Add your school, team, school email, and role.'; return; }
+    }
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending)); } catch (err) {}
 
     var redirect = new URL('index.html', location.href).href;
     var res = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: redirect, shouldCreateUser: true } });
