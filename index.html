@@ -917,6 +917,15 @@ body.signed-in .band{display:none}
         '<button class="btn ghost sm" data-action="dismiss-report" data-id="' + r.id + '">Dismiss</button></div>' +
         '<p class="msg" data-msg="rep-' + r.id + '" role="status"></p></div>';
     }).join('') : '<div class="empty"><strong>No reports</strong>Reports from members appear here.</div>';
+    var gamesRes = await sb.rpc('admin_list_games');
+    var gamesList = gamesRes.error ? [] : (gamesRes.data || []);
+    var gamesHtml = gamesList.length ? gamesList.map(function (g) {
+      var label = g.wanted ? 'Coverage wanted' : esc(g.team);
+      return '<div class="panel admin-item" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><strong>' + esc(g.school) + '</strong> <span class="meta">' + label + ' · ' + esc(dateLabel(g.game_date, g.game_time)) + ' · posted by ' + esc(g.poster_name || 'Member') + '</span>' +
+        (g.held ? ' <span class="chip warn">Taken down</span>' : '') + '</div><div>' +
+        (g.held ? '' : '<button class="btn dark sm" data-action="remove-post" data-id="' + g.id + '">Take down post</button>') + '</div>' +
+        '<p class="msg" data-msg="post-' + g.id + '" role="status" style="width:100%;margin:0"></p></div>';
+    }).join('') : '<div class="empty"><strong>No game posts</strong></div>';
     var memRes = await sb.rpc('admin_list_members');
     var memList = memRes.error ? [] : (memRes.data || []);
     var memHtml = memList.length ? memList.map(function (m) {
@@ -937,11 +946,12 @@ body.signed-in .band{display:none}
     var tabs = [
       ['adm-waiting', 'Waiting', (pend.data || []).length, waiting],
       ['adm-decided', 'Approved & rejected', (done.data || []).length, decided],
+      ['adm-games', 'Game posts', gamesList.length, gamesHtml],
       ['adm-reported', 'Reported', repList.length, repHtml],
       ['adm-held', 'Held for review', heldList.length, heldHtml],
       ['adm-admins', 'Admins & members', memList.length, memHtml]
     ];
-    var hints = { 'adm-waiting': 'Photographers and coaches waiting for approval.', 'adm-decided': 'Approved and rejected accounts. Change any decision here.', 'adm-reported': 'Messages and game posts members have reported.', 'adm-held': 'Messages, game posts, and bios held by the content filter.', 'adm-admins': 'Make or remove admins, and ban or unban members.' };
+    var hints = { 'adm-games': 'Every game on the board. Take down a post to hide it from everyone.', 'adm-waiting': 'Photographers and coaches waiting for approval.', 'adm-decided': 'Approved and rejected accounts. Change any decision here.', 'adm-reported': 'Messages and game posts members have reported.', 'adm-held': 'Messages, game posts, and bios held by the content filter.', 'adm-admins': 'Make or remove admins, and ban or unban members.' };
     var tabBar = '<div class="admin-tabs" role="tablist" style="display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 20px">' +
       tabs.map(function (t, i) {
         return '<button type="button" role="tab" class="btn ' + (i === 0 ? 'dark' : 'ghost') + ' sm" data-admin-tab="' + t[0] + '" aria-selected="' + (i === 0) + '">' + esc(t[1]) + ' <span style="opacity:.75">(' + t[2] + ')</span></button>';
@@ -1349,6 +1359,15 @@ body.signed-in .band{display:none}
       var rid = btn.getAttribute('data-id');
       openReport(rk, rid, function () { btn.textContent = 'Reported'; btn.disabled = true; });
       return;
+    }
+    if (action === 'remove-post') {
+      var pid = btn.getAttribute('data-id');
+      if (!window.confirm('Take down this post? It will be hidden from the board for everyone.')) return;
+      btn.disabled = true;
+      var pr = await sb.rpc('admin_remove_game_post', { p_id: pid });
+      btn.disabled = false;
+      if (pr.error) { setMsg('post-' + pid, pr.error.message, 'err'); return; }
+      view = 'approvals'; render(); return;
     }
     if (action === 'set-banned') {
       var bt = btn.getAttribute('data-id');
