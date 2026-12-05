@@ -240,7 +240,8 @@ body.signed-in .who{display:block}
   // The reset link's access token, kept so the new password can be saved directly.
   var RECOVERY_TOKEN = null;
   if (/type=recovery/.test(location.hash)) { var rt = location.hash.match(/access_token=([^&]+)/); if (rt) RECOVERY_TOKEN = decodeURIComponent(rt[1]); }
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // Keep the session in this browser's storage and refresh it automatically, so refreshing the page or moving between pages stays signed in.
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'coverageBoardAuth' } });
   var app = document.getElementById('app');
   var nav = document.getElementById('nav');
   var view = 'home';
