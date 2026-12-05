@@ -1061,6 +1061,15 @@ body.signed-in .who{display:block}
     if (!r.error) { boardCache = r.data || []; renderBoardList(); }
   }
 
+  // In the message box, Tab types an indent instead of moving focus away (Shift+Tab still moves focus).
+  document.addEventListener('keydown', function (e) {
+    if (!e.target || e.target.id !== 'msg-body' || e.key !== 'Tab' || e.shiftKey) return;
+    e.preventDefault();
+    var t = e.target, s = t.selectionStart, en = t.selectionEnd;
+    t.value = t.value.slice(0, s) + '  ' + t.value.slice(en);
+    t.selectionStart = t.selectionEnd = s + 2;
+  });
+
   // ===== Start =====
   // A password-reset link carries type=recovery in its hash; show the new-password screen for it.
   if (IS_RECOVERY) view = 'newpass';
