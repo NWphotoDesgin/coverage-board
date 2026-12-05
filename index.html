@@ -77,8 +77,8 @@ section.block.tight{padding:40px 0}
 .hero-card .bar{background:var(--ink);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
 .hero-card .bar b{font-weight:600}
 .hero-card .body{padding:20px}
-.photo-spot{position:relative;flex:none;aspect-ratio:3/2;border-radius:16px;overflow:hidden;background:var(--ink);box-shadow:var(--shadow)}
-.photo-spot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .9s ease}
+.photo-spot{position:relative;flex:1;min-height:420px;border-radius:16px;overflow:hidden;background:var(--ink);box-shadow:var(--shadow)}
+.photo-spot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
 .photo-spot img.on{opacity:1}
 .game-mini{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;background:#fcfdfc}
 .game-mini:last-child{margin-bottom:0}
@@ -585,7 +585,8 @@ body.signed-in .band{display:none}
       '<div>' +
         '<p class="eyebrow">About the team behind it</p>' +
         '<h2>Northwest Photography</h2>' +
-        '<p class="lede" style="font-size:17px">Northwest Photography was founded in March 2024 by Elio Emery, a sports and event photographer, photojournalist, and video producer based in Barrington, Illinois.</p>' +
+        '<p class="lede" style="font-size:17px">Northwest Photography was founded in March 2024 by Elio Emery and Charles Wormley. Elio is a sports and event photographer, photojournalist, and video producer based in Barrington, Illinois.</p>' +
+        '<p style="margin-top:14px">Charles Wormley co-founded the company. He goes to school in Barrington and works as a graphic designer, photographer, and live stream professional.</p>' +
         '<p style="margin-top:14px">The work covers high school and college sports, pro and minor-league teams, concerts, and community events. Coverage has included University of Illinois Urbana-Champaign and Northern Illinois athletics, DePaul tennis, Chicago Fire II, and the Windy City Bulls. Community video work includes a promo for a Barrington Fine Arts fundraiser that raised more than $500,000.</p>' +
         '<div class="tagrow"><span>Sports photography</span><span>Event coverage</span><span>Photojournalism</span><span>Video production</span><span>Athlete media</span></div>' +
       '</div>' +
