@@ -632,8 +632,21 @@ body.signed-in .band{display:none}
       '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="code-find" inputmode="numeric" maxlength="10" placeholder="10-digit code" style="max-width:240px"><button class="btn" data-action="find-code">Message</button></div><p class="msg" data-msg="code-msg" role="status"></p></div>' +
       reqHtml + '<section class="dash-next">' + rows + '</section></div>';
   }
+  function convKey(a, b) { return [a, b].sort().join('_'); }
+  async function resolvePhotos() {
+    var imgs = document.querySelectorAll('img[data-photo-path]');
+    if (!imgs.length) return;
+    var paths = Array.prototype.map.call(imgs, function (i) { return i.getAttribute('data-photo-path'); });
+    var su = await sb.storage.from('message-photos').createSignedUrls(paths, 3600);
+    (su.data || []).forEach(function (x, idx) { if (x.signedUrl && imgs[idx]) imgs[idx].src = x.signedUrl; });
+  }
   function bubble(m) {
     var mine = m.sender_id === session.user.id;
+    if ((m.body || '').indexOf('photo:') === 0) {
+      var t0 = new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      return '<div style="display:flex;justify-content:' + (mine ? 'flex-end' : 'flex-start') + ';margin:6px 0">' +
+        '<div style="max-width:70%;padding:6px;border-radius:14px;background:#fff;border:1px solid var(--line)"><img data-photo-path="' + esc(m.body.slice(6)) + '" alt="Shared photo" style="display:block;max-width:260px;max-height:260px;border-radius:10px"><div style="font-size:11px;opacity:.7;margin:4px 6px">' + esc(t0) + '</div></div></div>';
+    }
     var t = new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     return '<div style="display:flex;justify-content:' + (mine ? 'flex-end' : 'flex-start') + ';margin:6px 0">' +
       '<div style="max-width:70%;padding:10px 14px;border-radius:14px;background:' + (mine ? 'var(--ink)' : '#fff') + ';color:' + (mine ? '#fff' : 'var(--ink)') + ';border:1px solid var(--line);white-space:pre-wrap">' + esc(m.body) +
@@ -653,7 +666,7 @@ body.signed-in .band{display:none}
       '<button class="btn ghost sm" data-go="messages">All messages</button></div>' +
       '<div class="panel" style="min-height:300px;max-height:60vh;overflow:auto"><div id="thread-list">' + listHtml + '</div></div>' +
       '<div class="panel" style="margin-top:12px"><textarea class="t" id="msg-body" rows="3" maxlength="2000" placeholder="Write a message"></textarea>' +
-      '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><p class="meta" style="margin:0">If you are not connected yet, this sends a message request they can accept or decline.</p><button class="btn" data-action="send-msg">Send</button></div>' +
+      '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><p class="meta" style="margin:0">If you are not connected yet, this sends a message request they can accept or decline.</p><div style="display:flex;gap:8px;align-items:center"><label class="btn ghost sm" style="cursor:pointer">Attach photo<input type="file" accept="image/jpeg,image/png,image/webp" data-attach-photo style="display:none"></label><button class="btn" data-action="send-msg">Send</button></div></div>' +
       '<p class="msg" data-msg="msg-status" role="status"></p></div></div>';
   }
   function startThreadRefresh() {
@@ -661,7 +674,7 @@ body.signed-in .band{display:none}
     threadTimer = setInterval(async function () {
       if (view !== 'thread') { stopThreadRefresh(); return; }
       var el = document.getElementById('thread-list');
-      if (el) el.innerHTML = await loadThread();
+      if (el) { el.innerHTML = await loadThread(); resolvePhotos(); }
     }, 6000);
   }
   function stopThreadRefresh() { if (threadTimer) { clearInterval(threadTimer); threadTimer = null; } }
@@ -682,6 +695,38 @@ body.signed-in .band{display:none}
   var boardCache = [];
   var galleryGameId = null;
   document.addEventListener('change', async function (e) {
+    var att = e.target.closest && e.target.closest('[data-attach-photo]');
+    if (att && att.files && att.files.length && peerId) {
+      var af = att.files[0];
+      att.value = '';
+      if (af.size > 10 * 1024 * 1024) { alert('That photo is larger than 10 MB.'); return; }
+      var ext = (af.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      var mpath = convKey(session.user.id, peerId) + '/' + Date.now() + '.' + ext;
+      var mup = await sb.storage.from('message-photos').upload(mpath, af, { contentType: af.type, upsert: false });
+      if (mup.error) { alert(mup.error.message); return; }
+      var ms = await sb.rpc('send_message', { p_recipient: peerId, p_body: 'photo:' + mpath });
+      if (ms.error) { alert(ms.error.message); return; }
+      view = 'thread'; render(); return;
+    }
+    var pinp = e.target.closest && e.target.closest('[data-portfolio-upload]');
+    if (pinp && pinp.files && pinp.files.length) {
+      var files = Array.prototype.slice.call(pinp.files);
+      pinp.value = '';
+      var cur = await sb.storage.from('portfolio-photos').list(session.user.id, { limit: 50 });
+      var have = (cur.data || []).filter(function (f) { return f.name !== '.emptyFolderPlaceholder'; }).length;
+      var room = 10 - have;
+      if (room <= 0) { setMsg('portfolio-msg', 'You already have 10 portfolio photos. Delete one to add more.', 'err'); return; }
+      var added = 0, skipped = 0;
+      for (var pi = 0; pi < files.length; pi++) {
+        if (added >= room || files[pi].size > 10 * 1024 * 1024) { skipped++; continue; }
+        var pe = (files[pi].name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        var pu = await sb.storage.from('portfolio-photos').upload(session.user.id + '/' + Date.now() + '-' + pi + '.' + pe, files[pi], { contentType: files[pi].type, upsert: false });
+        if (pu.error) skipped++; else added++;
+      }
+      view = 'profile'; render();
+      setMsg('portfolio-msg', added + ' added' + (skipped ? ', ' + skipped + ' skipped (10 max, JPG/PNG/WebP under 10 MB)' : '') + '.', skipped ? 'err' : 'ok');
+      return;
+    }
     var inp = e.target.closest && e.target.closest('[data-gallery-game]');
     if (!inp || !inp.files || !inp.files.length) return;
     var gid = inp.getAttribute('data-gallery-game');
@@ -1061,7 +1106,24 @@ body.signed-in .band{display:none}
       '<div style="height:12px"></div><label class="field" for="pf-bio">Bio</label><textarea class="t" id="pf-bio" rows="4" maxlength="600" placeholder="Who you are and the work you do">' + esc(profile.bio || '') + '</textarea>' +
       '<div style="height:12px"></div><label class="field" for="pf-sports">Schools and sports you cover</label><textarea class="t" id="pf-sports" rows="2" placeholder="e.g. Barrington football, Fremd tennis">' + esc(profile.schools_sports || '') + '</textarea>' +
       '<div class="row" style="margin-top:16px"><button class="btn" data-action="save-profile">Save profile</button></div>' +
-      '<p class="msg" data-msg="profile-msg" role="status"></p></div></div>';
+      '<p class="msg" data-msg="profile-msg" role="status"></p></div>' +
+      '<div class="panel" style="margin-top:16px"><h3 style="font:600 20px var(--display);margin:0 0 6px">Portfolio photos</h3><p class="meta" style="margin:0 0 12px">Up to 10 photos families can see on your profile. JPG, PNG, or WebP under 10 MB.</p><div id="portfolio-box"><p class="meta">Loading…</p></div></div></div></div>';
+  }
+  async function loadPortfolioBox() {
+    var box = document.getElementById('portfolio-box');
+    if (!box || !profile) return;
+    var l = await sb.storage.from('portfolio-photos').list(profile.id, { limit: 50, sortBy: { column: 'created_at', order: 'asc' } });
+    var files = (l.data || []).filter(function (f) { return f.name !== '.emptyFolderPlaceholder'; });
+    var urls = [];
+    if (files.length) {
+      var su = await sb.storage.from('portfolio-photos').createSignedUrls(files.map(function (f) { return profile.id + '/' + f.name; }), 3600);
+      urls = (su.data || []).filter(function (x) { return x.signedUrl; }).map(function (x) { return { url: x.signedUrl, path: x.path }; });
+    }
+    box.innerHTML = (urls.length ? '<div class="gallery-grid">' + urls.map(function (u) {
+      return '<div style="position:relative"><img src="' + esc(u.url) + '" alt="Portfolio photo"><button class="btn ghost sm" data-action="del-portfolio" data-path="' + esc(u.path) + '" style="margin-top:4px;width:100%">Delete</button></div>';
+    }).join('') + '</div>' : '<p class="meta" style="margin:0 0 8px">No portfolio photos yet.</p>') +
+      (urls.length < 10 ? '<label class="btn sm" style="cursor:pointer;margin-top:10px">Add photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-portfolio-upload style="display:none"></label>' : '<p class="meta" style="margin-top:10px">You have 10 photos. Delete one to add more.</p>') +
+      '<p class="msg" data-msg="portfolio-msg" role="status"></p>';
   }
 
   // ===== Find photographers (parents and families) =====
@@ -1122,6 +1184,8 @@ body.signed-in .band{display:none}
     else if (view === 'account') html = profile ? accountView() : signinView();
     app.innerHTML = html;
     if (view === 'home' && !profile) loadHomeBoard();
+    if (view === 'thread') resolvePhotos();
+    if (view === 'profile') loadPortfolioBox();
     if (view === 'board') {
       renderBoardList();
       var q = document.getElementById('q');
@@ -1310,6 +1374,13 @@ body.signed-in .band{display:none}
       return;
     }
 
+    if (action === 'del-portfolio') {
+      var dp = btn.getAttribute('data-path');
+      if (!window.confirm('Delete this portfolio photo?')) return;
+      var dr = await sb.storage.from('portfolio-photos').remove([dp]);
+      if (dr.error) { alert(dr.error.message); return; }
+      view = 'profile'; render(); return;
+    }
     if (action === 'mark-read') {
       await sb.rpc('mark_notifications_read');
       view = 'home'; render(); return;
