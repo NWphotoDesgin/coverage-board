@@ -63,9 +63,9 @@ h2{font:600 22px 'Newsreader',Georgia,serif;margin:28px 0 10px}
     if (r.error) { fail('Could not load this game.'); return; }
     var g = r.data;
     if (!g) { fail('This game is no longer on the board.'); return; }
-    var left = Math.max(0, g.capacity - g.requests_count);
+    var left = g.team_booked ? 0 : Math.max(0, g.capacity - g.requests_count);
     var status = g.wanted ? '<span class="chip warn">Coverage wanted</span>' : '<span class="chip ok">Photographer booked</span>';
-    var spots = g.wanted ? '' : '<span class="chip">' + left + ' of ' + g.capacity + ' spots open</span>';
+    var spots = g.wanted ? '' : (g.team_booked ? '<span class="chip dark">Full team booked · all slots filled</span>' : '<span class="chip">' + left + ' of ' + g.capacity + ' spots open</span>');
     var pkgs = (g.packages || []);
     var pkgHtml = g.wanted ? '<p class="meta">No packages yet. The coach or family can ask for coverage.</p>' :
       (pkgs.length ? pkgs.map(function (x) {

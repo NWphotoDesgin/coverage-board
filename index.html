@@ -541,13 +541,18 @@ body.signed-in .who{display:block}
       '<div class="empty" style="grid-column:1/-1"><strong>No games match</strong>Try a different school, team, or date.</div>';
   }
   function gameCard(g) {
-    var left = Math.max(0, g.capacity - g.requests_count);
+    var left = g.team_booked ? 0 : Math.max(0, g.capacity - g.requests_count);
+    var offersTeam = (g.packages || []).some(function (x) { return x.id === 'full-team'; });
     var pct = Math.min(100, Math.round((g.requests_count / g.capacity) * 100));
     var stats = g.wanted ? '' :
       '<div class="stats"><span class="chip">' + money(g.price_cents) + '</span><span class="chip">' + left + ' of ' + g.capacity + ' spots open</span></div>' +
       '<div class="spots" aria-hidden="true"><i style="width:' + pct + '%"></i></div>';
     var actions = '';
-    if (profile && profile.role === 'family' && !g.wanted && left > 0) {
+    if (!g.wanted && g.team_booked) {
+      actions = '<div class="box"><span class="chip dark" style="align-self:flex-start">Full team booked · all slots filled</span></div>';
+    } else if (profile && (profile.role === 'coach' || profile.role === 'family') && isApproved() && !g.wanted && offersTeam) {
+      actions = '<div class="box"><button class="btn" data-action="book-team" data-id="' + g.id + '">Book the full team</button></div>';
+    } else if (profile && profile.role === 'family' && !g.wanted && left > 0) {
       actions = '<div class="box"><label for="j-' + g.id + '">Request coverage</label>' +
         '<div class="row"><input class="t" id="j-' + g.id + '" inputmode="numeric" placeholder="Jersey #" aria-label="Jersey number">' +
         '<input class="t" id="a-' + g.id + '" placeholder="Athlete first name" aria-label="Athlete first name">' +
@@ -601,7 +606,7 @@ body.signed-in .who{display:block}
         '<div><label class="f" for="p-tm">Start time</label><input class="t" id="p-tm" type="time" required></div>' +
         '<div class="full"><label class="f" for="p-l">Location</label><input class="t" id="p-l" required></div>' +
         '<div class="full"><label class="f" for="p-opp">Opponent (optional)</label><input class="t" id="p-opp" placeholder="e.g. Fremd Varsity football"></div>' +
-        '<div><label class="f" for="p-c">Athletes you can shoot</label><input class="t" id="p-c" type="number" min="1" value="8" required></div>' +
+        '<div><label class="f" for="p-c">Athletes you can cover</label><input class="t" id="p-c" type="number" min="1" value="8" required></div>' +
         '<div class="full"><label class="f" for="p-u">Portfolio link</label><input class="t" id="p-u" type="url" placeholder="https://nwphoto.design"></div>' +
       '</div>' +
       '<h3 style="font:600 20px var(--display);margin:28px 0 6px">Packages for this game</h3>' +
@@ -900,6 +905,14 @@ body.signed-in .who{display:block}
     if (action === 'done') {
       var table = btn.getAttribute('data-kind') === 'req' ? 'requests' : 'team_shots';
       await sb.from(table).update({ done: btn.getAttribute('data-value') === '1' }).eq('id', btn.getAttribute('data-id'));
+      render(); return;
+    }
+    if (action === 'book-team') {
+      if (!confirm('Book the full team for this game? All athlete slots will be filled.')) return;
+      btn.disabled = true;
+      var bt = await sb.rpc('book_full_team', { p_game: btn.getAttribute('data-id') });
+      btn.disabled = false;
+      if (bt.error) { alert(bt.error.message); return; }
       render(); return;
     }
     if (action === 'use-suggested') {
