@@ -36,6 +36,7 @@ a{color:inherit}
 .when small{display:block;font-weight:400;color:var(--muted)}
 .game b{font:700 18px var(--serif);display:block}
 .game span{color:var(--ink-2)}
+.game .plan{display:block;color:var(--ink-2);font-size:13px;margin-top:4px}
 .where{color:var(--ink-2)}
 .poster{display:flex;align-items:center;gap:10px}
 .avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--sans);background:#e9e2d4;color:var(--ink);flex:none}
@@ -103,7 +104,7 @@ a{color:inherit}
   var filter = 'all';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(c) { return '$' + (c / 100).toFixed(0); }
+  function money(c) { return c == null ? 'Price to be discussed' : '$' + (c / 100).toFixed(0); }
   function initials(name) { return (name || '?').split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
   function dateCell(d, t) {
     var dt = new Date(d + 'T' + (t || '12:00') + ':00');
@@ -133,7 +134,9 @@ a{color:inherit}
   function row(g) {
     return '<div class="row">' +
       dateCell(g.game_date, g.game_time) +
-      '<div class="game"><b>' + esc(g.school) + '</b><span>' + esc(g.team) + '</span></div>' +
+      '<div class="game"><b>' + esc(g.school) + '</b><span>' + esc(g.team) + '</span>' +
+        (g.plan_wants ? '<small class="plan"><strong>Covering:</strong> ' + esc(g.plan_wants) + '</small>' : '') +
+        (g.plan_provides ? '<small class="plan"><strong>Providing:</strong> ' + esc(g.plan_provides) + '</small>' : '') + '</div>' +
       '<div class="where">' + esc(g.location) + '</div>' +
       posterCell(g) +
       statusCell(g) +

@@ -253,7 +253,7 @@ body.signed-in .who{display:block}
 
   // ===== Helpers =====
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(c) { return '$' + (c / 100).toFixed(0); }
+  function money(c) { return c == null ? 'Price to be discussed' : '$' + (c / 100).toFixed(0) + ' per family'; }
   function initials(name) { return (name || '?').split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
   function dateLabel(d, t) {
     var dt = new Date(d + 'T' + (t || '12:00') + ':00');
@@ -542,7 +542,7 @@ body.signed-in .who{display:block}
     var left = Math.max(0, g.capacity - g.requests_count);
     var pct = Math.min(100, Math.round((g.requests_count / g.capacity) * 100));
     var stats = g.wanted ? '' :
-      '<div class="stats"><span class="chip">' + money(g.price_cents) + ' per family</span><span class="chip">' + left + ' of ' + g.capacity + ' spots open</span></div>' +
+      '<div class="stats"><span class="chip">' + money(g.price_cents) + '</span><span class="chip">' + left + ' of ' + g.capacity + ' spots open</span></div>' +
       '<div class="spots" aria-hidden="true"><i style="width:' + pct + '%"></i></div>';
     var actions = '';
     if (profile && profile.role === 'family' && !g.wanted && left > 0) {
@@ -578,10 +578,17 @@ body.signed-in .who{display:block}
         '<div><label class="f" for="p-d">Date</label><input class="t" id="p-d" type="date" required></div>' +
         '<div><label class="f" for="p-tm">Start time</label><input class="t" id="p-tm" type="time" required></div>' +
         '<div class="full"><label class="f" for="p-l">Location</label><input class="t" id="p-l" required></div>' +
-        '<div><label class="f" for="p-p">Price per family (USD)</label><input class="t" id="p-p" type="number" min="0" value="50" required></div>' +
+        '<div><label class="f" for="p-p">Price per family (USD, optional)</label><input class="t" id="p-p" type="number" min="0" placeholder="Leave blank to set later"></div>' +
         '<div><label class="f" for="p-c">Athletes you can shoot</label><input class="t" id="p-c" type="number" min="1" value="8" required></div>' +
         '<div class="full"><label class="f" for="p-u">Portfolio link</label><input class="t" id="p-u" type="url" placeholder="https://nwphoto.design"></div>' +
-      '</div><div class="row" style="margin-top:20px"><button class="btn" type="submit">Post game</button></div>' +
+      '</div>' +
+      '<h3 style="font:600 20px var(--display);margin:28px 0 6px">Your coverage plan</h3>' +
+      '<p class="sub" style="margin:0 0 12px">Tell families and coaches what you want to cover and what you will deliver.</p>' +
+      '<div class="form-grid">' +
+        '<div class="full"><label class="f" for="p-wants">What you want to cover</label><textarea class="t" id="p-wants" rows="3" placeholder="e.g. Senior night ceremony, team huddle, individual portraits"></textarea></div>' +
+        '<div class="full"><label class="f" for="p-provides">What you will provide</label><textarea class="t" id="p-provides" rows="3" placeholder="e.g. Edited gallery of 40+ photos within 3 days"></textarea></div>' +
+      '</div>' +
+      '<div class="row" style="margin-top:20px"><button class="btn" type="submit">Post game</button></div>' +
       '<p class="msg" id="post-msg" role="status"></p></form></div>';
   }
 
@@ -852,7 +859,8 @@ body.signed-in .who{display:block}
       e.preventDefault();
       var pr = await sb.from('games').insert({
         photographer_id: profile.id, school: v('p-s'), team: v('p-t'), game_date: v('p-d'), game_time: v('p-tm') || null,
-        location: v('p-l'), price_cents: Math.round(Number(v('p-p')) * 100), capacity: Number(v('p-c')), portfolio_url: v('p-u') || null, wanted: false
+        location: v('p-l'), price_cents: v('p-p') === '' ? null : Math.round(Number(v('p-p')) * 100), capacity: Number(v('p-c')), portfolio_url: v('p-u') || null, wanted: false,
+        plan_wants: v('p-wants') || null, plan_provides: v('p-provides') || null
       });
       var m = document.getElementById('post-msg');
       m.textContent = pr.error ? pr.error.message : 'Game posted to the board.'; m.className = 'msg ' + (pr.error ? 'err' : 'ok');
