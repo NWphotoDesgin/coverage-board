@@ -687,6 +687,11 @@ body.signed-in .who{display:block}
       '<div class="panel"><p class="meta" style="margin:0 0 12px">Role: <strong style="color:var(--ink)">' + esc(ROLE_LABEL[profile.role] || profile.role) + '</strong></p>' +
       '<p class="meta" style="margin:0 0 18px">Status: ' + status + '</p>' +
       (profile.status === 'rejected' ? '<div class="account-row" style="margin-bottom:12px"><button class="btn" data-action="reapply">Reapply for approval</button><p class="msg" data-msg="reapply-msg" role="status"></p></div>' : '') +
+      (profile.is_admin ? '<div class="panel" style="margin:0 0 12px;background:var(--accent-soft)"><p class="meta" style="margin:0 0 10px"><strong style="color:var(--ink)">Admin testing:</strong> switch your own role to try each view.</p>' +
+        '<div class="row"><select class="t" id="role-switch" style="max-width:240px"><option value="photographer"' + (profile.role === 'photographer' ? ' selected' : '') + '>Photographer</option>' +
+        '<option value="coach"' + (profile.role === 'coach' ? ' selected' : '') + '>Coach</option>' +
+        '<option value="family"' + (profile.role === 'family' ? ' selected' : '') + '>Parent or family</option></select>' +
+        '<button class="btn" data-action="switch-role">Switch role</button></div><p class="msg" data-msg="role-msg" role="status"></p></div>' : '') +
       '<div class="account-row"><button class="btn dark" data-action="signout">Sign out</button></div></div></div>';
   }
 
@@ -840,6 +845,14 @@ body.signed-in .who{display:block}
       var table = btn.getAttribute('data-kind') === 'req' ? 'requests' : 'team_shots';
       await sb.from(table).update({ done: btn.getAttribute('data-value') === '1' }).eq('id', btn.getAttribute('data-id'));
       render(); return;
+    }
+    if (action === 'switch-role') {
+      var newRole = document.getElementById('role-switch').value;
+      btn.disabled = true;
+      var sr = await sb.from('profiles').update({ role: newRole }).eq('id', profile.id);
+      btn.disabled = false;
+      if (sr.error) { setMsg('role-msg', sr.error.message, 'err'); return; }
+      await loadSession(); render(); return;
     }
     if (action === 'reapply') {
       btn.disabled = true;
