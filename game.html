@@ -78,6 +78,7 @@ h2{font:600 22px 'Newsreader',Georgia,serif;margin:28px 0 10px}
       '</div>' : '';
     var poster = g.poster_name ? '<div class="card"><p class="eyebrow" style="margin-bottom:6px">' + (g.poster_role === 'photographer' ? 'Posted by photographer' : g.poster_role === 'coach' ? 'Posted by coach' : 'Posted by athlete or family') + '</p>' +
       '<strong style="font-size:18px">' + esc(g.poster_name) + '</strong>' +
+      (g.photographer_id ? '<p style="margin:12px 0 0"><a href="index.html#msg=' + esc(g.photographer_id) + '&name=' + encodeURIComponent(g.poster_name) + '">Message poster</a></p>' : '') +
       (g.poster_bio ? '<p class="meta" style="margin-top:8px">' + esc(g.poster_bio) + '</p>' : '') +
       (g.poster_portfolio ? '<p style="margin:12px 0 0"><a href="' + esc(g.poster_portfolio) + '" target="_blank" rel="noopener">View the portfolio</a></p>' : '') + '</div>' : '';
 

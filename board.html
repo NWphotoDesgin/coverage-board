@@ -134,7 +134,8 @@ a{color:inherit}
   function actionCell(g) {
     var details = '<a href="game.html?id=' + esc(g.id) + '">View details</a>';
     if (!g.wanted && Math.max(0, g.capacity - g.requests_count) === 0) return details + '<br><span class="chip dark">Full</span>';
-    return details + '<br><a href="index.html">Sign in to request</a>';
+    return details + '<br><a href="index.html">Sign in to request</a>' +
+      (g.photographer_id ? '<br><a href="index.html#msg=' + esc(g.photographer_id) + '&name=' + encodeURIComponent(g.poster_name || 'Poster') + '">Message poster</a>' : '');
   }
   function row(g) {
     return '<div class="row">' +

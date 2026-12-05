@@ -1069,7 +1069,12 @@ body.signed-in .who{display:block}
   (async function init() {
     try {
       await loadSession();
-      if (session && profile && view === 'home') view = 'home';
+      var msgLink = location.hash.match(/^#msg=([0-9a-f-]{36})&name=(.*)$/i);
+      if (msgLink && session && profile && isApproved()) {
+        peerId = msgLink[1]; peerName = decodeURIComponent(msgLink[2] || 'Member');
+        view = 'thread';
+        history.replaceState(null, '', location.pathname);
+      }
     } catch (err) {
       console.error('Session check failed', err);
     }
