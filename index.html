@@ -901,17 +901,26 @@ body.signed-in .band{display:none}
     }).join('') : '<div class="empty"><strong>No members yet</strong></div>';
     var waiting = (pend.data || []).map(card).join('') ||'<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
     var decided = (done.data || []).map(card).join('') || '<div class="empty"><strong>No approved or rejected accounts yet</strong></div>';
-    function sec(id, title, sub, body) {
-      return '<h3 style="font:600 20px var(--display);margin:32px 0 12px">' + title + '</h3>' + (sub ? '<p class="sub">' + sub + '</p>' : '') +
-        '<input class="t admin-search" data-target="' + id + '" placeholder="Search ' + title.toLowerCase() + '" aria-label="Search ' + title.toLowerCase() + '" style="max-width:360px;margin:0 0 14px">' +
-        '<div id="' + id + '">' + body + '</div>';
-    }
-    return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Admin</p><h2>Approvals</h2><p class="sub">Approve or reject photographers and coaches. Change any decision at any time below.</p></div></div>' +
-      sec('adm-reported', 'Reported', '', repHtml) +
-      sec('adm-held', 'Held for review', '', heldHtml) +
-      sec('adm-waiting', 'Waiting for review', '', waiting) +
-      sec('adm-decided', 'Approved and rejected', '', decided) +
-      sec('adm-admins', 'Admins', 'Admins can approve members, review held items and reports, and manage other admins.', memHtml) + '</div>';
+    var tabs = [
+      ['adm-waiting', 'Waiting', (pend.data || []).length, waiting],
+      ['adm-decided', 'Approved & rejected', (done.data || []).length, decided],
+      ['adm-reported', 'Reported', repList.length, repHtml],
+      ['adm-held', 'Held for review', heldList.length, heldHtml],
+      ['adm-admins', 'Admins & members', memList.length, memHtml]
+    ];
+    var hints = { 'adm-waiting': 'Photographers and coaches waiting for approval.', 'adm-decided': 'Approved and rejected accounts. Change any decision here.', 'adm-reported': 'Messages and game posts members have reported.', 'adm-held': 'Messages, game posts, and bios held by the content filter.', 'adm-admins': 'Make or remove admins, and ban or unban members.' };
+    var tabBar = '<div class="admin-tabs" role="tablist" style="display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 20px">' +
+      tabs.map(function (t, i) {
+        return '<button type="button" role="tab" class="btn ' + (i === 0 ? 'dark' : 'ghost') + ' sm" data-admin-tab="' + t[0] + '" aria-selected="' + (i === 0) + '">' + esc(t[1]) + ' <span style="opacity:.75">(' + t[2] + ')</span></button>';
+      }).join('') + '</div>';
+    var panes = tabs.map(function (t, i) {
+      return '<section class="admin-pane" id="' + t[0] + '" role="tabpanel" style="display:' + (i === 0 ? 'block' : 'none') + '">' +
+        '<p class="sub" style="margin:0 0 12px">' + esc(hints[t[0]]) + '</p>' +
+        '<input class="t admin-search" data-target="' + t[0] + '" placeholder="Search ' + esc(t[1].toLowerCase()) + '" aria-label="Search ' + esc(t[1].toLowerCase()) + '" style="max-width:360px;margin:0 0 14px">' +
+        '<div class="admin-list">' + t[3] + '</div></section>';
+    }).join('');
+    return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Admin</p><h2>Approvals</h2><p class="sub">Approve, reject, review reports, and manage members.</p></div></div>' +
+      tabBar + panes + '</div>';
   }
 
   // ===== Account =====
@@ -1041,6 +1050,20 @@ body.signed-in .band{display:none}
     if (!holder) return;
     holder.querySelectorAll('.admin-item').forEach(function (el) {
       el.style.display = !q || el.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+    });
+  });
+
+  document.addEventListener('click', function (e) {
+    var tb = e.target.closest('[data-admin-tab]');
+    if (!tb) return;
+    var target = tb.getAttribute('data-admin-tab');
+    document.querySelectorAll('[data-admin-tab]').forEach(function (b) {
+      var on = b === tb;
+      b.classList.toggle('dark', on); b.classList.toggle('ghost', !on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    document.querySelectorAll('.admin-pane').forEach(function (pane) {
+      pane.style.display = pane.id === target ? 'block' : 'none';
     });
   });
 
