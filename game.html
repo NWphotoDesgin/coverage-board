@@ -85,7 +85,7 @@ h2{font:600 22px 'Newsreader',Georgia,serif;margin:28px 0 10px}
     app.innerHTML =
       '<p class="eyebrow">' + (g.wanted ? 'Coverage wanted' : 'Game details') + '</p>' +
       '<h1>' + esc(g.school) + '</h1>' +
-      '<p class="meta" style="font-size:17px">' + esc(g.team) + '</p>' +
+      '<p class="meta" style="font-size:17px">' + esc(g.team) + (g.opponent ? ' vs ' + esc(g.opponent) : '') + '</p>' +
       '<div style="margin-top:12px">' + status + spots + '</div>' +
       '<div class="card"><p style="margin:0 0 6px"><strong>' + esc(when(g.game_date, g.game_time)) + '</strong></p><p class="meta">' + esc(g.location) + '</p></div>' +
       '<h2>Packages and prices</h2><div class="card">' + pkgHtml + '</div>' +

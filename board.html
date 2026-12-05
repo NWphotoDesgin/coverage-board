@@ -135,7 +135,7 @@ a{color:inherit}
   function row(g) {
     return '<div class="row">' +
       dateCell(g.game_date, g.game_time) +
-      '<div class="game"><b>' + esc(g.school) + '</b><span>' + esc(g.team) + '</span>' +
+      '<div class="game"><b>' + esc(g.school) + '</b><span>' + esc(g.team) + (g.opponent ? ' vs ' + esc(g.opponent) : '') + '</span>' +
         (g.plan_wants ? '<small class="plan"><strong>Covering:</strong> ' + esc(g.plan_wants) + '</small>' : '') +
         (g.plan_provides ? '<small class="plan"><strong>Providing:</strong> ' + esc(g.plan_provides) + '</small>' : '') +
         (g.packages && g.packages.length ? '<small class="plan"><strong>Packages:</strong> ' + esc(g.packages.map(function (x) { return x.name + ' (' + money(x.price_cents) + ')'; }).join(', ')) + '</small>' : '') + '</div>' +
@@ -154,7 +154,7 @@ a{color:inherit}
       if (filter === 'booked' && g.wanted) return false;
       if (filter === 'wanted' && !g.wanted) return false;
       if (!q) return true;
-      return [g.school, g.team, g.game_date, g.location, g.poster_name].join(' ').toLowerCase().indexOf(q) !== -1;
+      return [g.school, g.team, g.opponent, g.game_date, g.location, g.poster_name].join(' ').toLowerCase().indexOf(q) !== -1;
     });
     countEl.textContent = shown.length + (shown.length === 1 ? ' game' : ' games');
     if (!shown.length) {

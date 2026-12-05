@@ -595,6 +595,7 @@ body.signed-in .who{display:block}
         '<div><label class="f" for="p-d">Date</label><input class="t" id="p-d" type="date" required></div>' +
         '<div><label class="f" for="p-tm">Start time</label><input class="t" id="p-tm" type="time" required></div>' +
         '<div class="full"><label class="f" for="p-l">Location</label><input class="t" id="p-l" required></div>' +
+        '<div class="full"><label class="f" for="p-opp">Opponent (optional)</label><input class="t" id="p-opp" placeholder="e.g. Fremd Varsity football"></div>' +
         '<div><label class="f" for="p-c">Athletes you can shoot</label><input class="t" id="p-c" type="number" min="1" value="8" required></div>' +
         '<div class="full"><label class="f" for="p-u">Portfolio link</label><input class="t" id="p-u" type="url" placeholder="https://nwphoto.design"></div>' +
       '</div>' +
@@ -927,7 +928,7 @@ body.signed-in .who{display:block}
       var pr = await sb.from('games').insert({
         photographer_id: profile.id, school: v('p-s'), team: v('p-t'), game_date: v('p-d'), game_time: v('p-tm') || null,
         location: v('p-l'), price_cents: fromPrice, capacity: Number(v('p-c')), portfolio_url: v('p-u') || null, wanted: false,
-        plan_wants: v('p-wants') || null, plan_provides: v('p-provides') || null, packages: picked
+        plan_wants: v('p-wants') || null, plan_provides: v('p-provides') || null, packages: picked, opponent: v('p-opp') || null
       });
       var m = document.getElementById('post-msg');
       m.textContent = pr.error ? pr.error.message : 'Game posted to the board.'; m.className = 'msg ' + (pr.error ? 'err' : 'ok');
