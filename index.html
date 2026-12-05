@@ -1114,7 +1114,7 @@ body.signed-in .band{display:none}
     }).join('') : '<div class="empty"><strong>No game posts</strong></div>';
     var memRes = await sb.rpc('admin_list_members');
     var memList = memRes.error ? [] : (memRes.data || []);
-    var memHtml = memList.length ? memList.map(function (m) {
+    var memCards = function (memList) { return memList.length ? memList.map(function (m) {
       var roleLabel = m.role ? m.role.charAt(0).toUpperCase() + m.role.slice(1) : 'No role';
       var adminBtn = m.is_admin
         ? (m.id === session.user.id ? '<span class="chip dark">You</span>' : '<button class="btn ghost sm" data-action="set-admin" data-id="' + m.id + '" data-value="false">Remove admin</button>')
@@ -1126,7 +1126,10 @@ body.signed-in .band{display:none}
       return '<div class="panel admin-item" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><strong>' + esc(m.display_name) + '</strong> <span class="meta">' + esc(roleLabel) + ' · ' + esc(m.status || '') + '</span>' +
         (m.is_admin ? ' <span class="chip">Admin</span>' : '') + (m.banned ? ' <span class="chip dark">Banned</span>' : '') + '</div><div>' + btnHtml + '</div>' +
         '<p class="msg" data-msg="admin-' + m.id + '" role="status" style="width:100%;margin:0"></p></div>';
-    }).join('') : '<div class="empty"><strong>No members yet</strong></div>';
+    }).join('') : '<div class="empty"><strong>No one here yet</strong></div>'; };
+    var adminList = memList.filter(function (m) { return m.is_admin; });
+    var memberList = memList.filter(function (m) { return !m.is_admin; });
+    var adminHtml = memCards(adminList), memberHtml = memCards(memberList);
     var waiting = (pend.data || []).map(card).join('') ||'<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
     var decided = (done.data || []).map(card).join('') || '<div class="empty"><strong>No approved or rejected accounts yet</strong></div>';
     var tabs = [
@@ -1135,9 +1138,10 @@ body.signed-in .band{display:none}
       ['adm-games', 'Game posts', gamesList.length, gamesHtml],
       ['adm-reported', 'Reported', repList.length, repHtml],
       ['adm-held', 'Held for review', heldList.length, heldHtml],
-      ['adm-admins', 'Admins & members', memList.length, memHtml]
+      ['adm-admins', 'Admins', adminList.length, adminHtml],
+      ['adm-members', 'Members', memberList.length, memberHtml]
     ];
-    var hints = { 'adm-games': 'Every game on the board. Take down a post to hide it from everyone.', 'adm-waiting': 'Photographers and coaches waiting for approval.', 'adm-decided': 'Approved and rejected accounts. Change any decision here.', 'adm-reported': 'Messages and game posts members have reported.', 'adm-held': 'Messages, game posts, and bios held by the content filter.', 'adm-admins': 'Make or remove admins, and ban or unban members.' };
+    var hints = { 'adm-games': 'Every game on the board. Take down a post to hide it from everyone.', 'adm-waiting': 'Photographers and coaches waiting for approval.', 'adm-decided': 'Approved and rejected accounts. Change any decision here.', 'adm-reported': 'Messages and game posts members have reported.', 'adm-held': 'Messages, game posts, and bios held by the content filter.', 'adm-admins': 'Admins can approve accounts and manage members. Remove admin rights here.', 'adm-members': 'Everyone else. Make someone an admin or ban or unban them here.' };
     var tabBar = '<div class="admin-tabs" role="tablist" style="display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 20px">' +
       tabs.map(function (t, i) {
         return '<button type="button" role="tab" class="btn ' + (i === 0 ? 'dark' : 'ghost') + ' sm" data-admin-tab="' + t[0] + '" aria-selected="' + (i === 0) + '">' + esc(t[1]) + ' <span style="opacity:.75">(' + t[2] + ')</span></button>';
@@ -1152,11 +1156,36 @@ body.signed-in .band{display:none}
       tabBar + panes + '</div>';
   }
 
+  document.addEventListener('change', async function (e) {
+    if (!e.target || e.target.id !== 'av-file') return;
+    var file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { setMsg('avatar-msg', 'Choose a JPG, PNG, or WebP photo.', 'err'); return; }
+    if (file.size > 5 * 1024 * 1024) { setMsg('avatar-msg', 'That photo is over 5 MB. Choose a smaller one.', 'err'); return; }
+    setMsg('avatar-msg', 'Uploading…', '');
+    var ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    var path = session.user.id + '/avatar-' + Date.now() + '.' + ext;
+    var up = await sb.storage.from('avatars').upload(path, file, { contentType: file.type, cacheControl: '3600' });
+    if (up.error) { setMsg('avatar-msg', up.error.message, 'err'); return; }
+    var oldPath = profile.avatar_path;
+    var upd = await sb.from('profiles').update({ avatar_path: path }).eq('id', session.user.id);
+    if (upd.error) { setMsg('avatar-msg', upd.error.message, 'err'); return; }
+    if (oldPath) await sb.storage.from('avatars').remove([oldPath]);
+    await loadSession(); render();
+  });
+
   // ===== Account =====
   function accountView() {
+    var avUrl = profile.avatar_path ? sb.storage.from('avatars').getPublicUrl(profile.avatar_path).data.publicUrl : '';
+    var avHtml = avUrl ? '<img src="' + esc(avUrl) + '" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;flex:0 0 auto">' : '<span class="avatar" style="width:96px;height:96px;font:700 32px var(--display);flex:0 0 auto">' + esc(initials(profile.display_name || '')) + '</span>';
     var status = profile.status === 'approved' ? '<span class="chip ok">Approved</span>' : profile.status === 'rejected' ? '<span class="chip dark">Not approved</span>' : '<span class="chip warn">Pending review</span>';
     return '<div class="wrap" style="max-width:620px"><div class="pagehead"><div><p class="eyebrow">Account</p><h2>' + esc(profile.display_name || 'Your account') + '</h2></div></div>' +
-      '<div class="panel"><p class="meta" style="margin:0 0 12px">Role: <strong style="color:var(--ink)">' + esc(ROLE_LABEL[profile.role] || profile.role) + '</strong></p>' +
+      '<div class="panel"><div class="account-row" style="align-items:center;gap:18px">' + avHtml + '<div><p class="meta" style="margin:0 0 8px">Profile picture. JPG, PNG, or WebP under 5 MB.</p><button class="btn" data-action="avatar-pick">Choose photo</button><input type="file" id="av-file" accept="image/jpeg,image/png,image/webp" hidden><p class="msg" data-msg="avatar-msg" role="status"></p></div></div></div>' +
+      '<div class="panel" style="margin-top:16px"><label class="field" for="ac-name">Name</label><input class="t" id="ac-name" maxlength="80" value="' + esc(profile.display_name || '') + '">' +
+      '<div style="height:12px"></div><label class="field" for="ac-user">Username</label><input class="t" id="ac-user" maxlength="20" value="' + esc(profile.username || '') + '" placeholder="e.g. jordan_lee">' +
+      '<div class="row" style="margin-top:16px"><button class="btn" data-action="save-account">Save name and username</button></div><p class="msg" data-msg="account-msg" role="status"></p></div>' +
+      '<div class="panel" style="margin-top:16px"><p class="meta" style="margin:0 0 12px">Role: <strong style="color:var(--ink)">' + esc(ROLE_LABEL[profile.role] || profile.role) + '</strong></p>' +
       '<p class="meta" style="margin:0 0 18px">Status: ' + status + '</p>' +
       (profile.contact_code ? '<div class="panel" style="margin:0 0 16px;background:var(--accent-soft)"><p class="meta" style="margin:0 0 6px">Your messaging code</p><p style="margin:0;font:700 26px var(--display);letter-spacing:.12em;color:var(--ink)">' + esc(profile.contact_code.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')) + '</p><p class="meta" style="margin:6px 0 0">Share it so others can message you in Messages.</p></div>' : '') +
       (profile.status === 'rejected' ? '<div class="account-row" style="margin-bottom:12px"><button class="btn" data-action="reapply">Reapply for approval</button><p class="msg" data-msg="reapply-msg" role="status"></p></div>' : '') +
@@ -1364,6 +1393,18 @@ body.signed-in .band{display:none}
       document.getElementById('si-password').value = '';
       setMsg('si-msg', 'Signed in. Opening your home page…', 'ok');
       view = 'home'; await loadSession(); render();
+      return;
+    }
+    if (action === 'avatar-pick') { document.getElementById('av-file').click(); return; }
+    if (action === 'save-account') {
+      var an = v('ac-name'), au = v('ac-user').toLowerCase();
+      if (!an) { setMsg('account-msg', 'Enter your name.', 'err'); return; }
+      if (au && !/^[a-z0-9_]{3,20}$/.test(au)) { setMsg('account-msg', 'Usernames are 3 to 20 letters, numbers, or underscores.', 'err'); return; }
+      btn.disabled = true;
+      var ar = await sb.from('profiles').update({ display_name: an, username: au || null }).eq('id', session.user.id);
+      btn.disabled = false;
+      if (ar.error) { setMsg('account-msg', /duplicate|unique/i.test(ar.error.message) ? 'That username is taken. Try another.' : ar.error.message, 'err'); return; }
+      await loadSession(); render(); setMsg('account-msg', 'Saved.', 'ok');
       return;
     }
     if (action === 'save-profile') {
