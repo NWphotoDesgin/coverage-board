@@ -76,6 +76,9 @@ section.block.tight{padding:40px 0}
 .hero-card .bar{background:var(--ink);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
 .hero-card .bar b{font-weight:600}
 .hero-card .body{padding:20px}
+.photo-spot{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;margin-bottom:16px;background:var(--ink);box-shadow:var(--shadow)}
+.photo-spot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
+.photo-spot img.on{opacity:1}
 .game-mini{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;background:#fcfdfc}
 .game-mini:last-child{margin-bottom:0}
 .game-mini .t{font:600 17px var(--body)}
@@ -546,6 +549,7 @@ body.signed-in .band{display:none}
           '</div>' +
           '<p class="small" style="margin-top:14px">Free to browse. Photographers and coaches are reviewed before they can post or claim a team.</p>' +
         '</div>' +
+        '<div class="photo-spot" data-slideshow aria-label="Photos from Northwest Photography"><img src="photos/home-1.jpg" alt="Sports photograph by Northwest Photography" class="on" loading="lazy"><img src="photos/home-2.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-3.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-4.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-5.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-6.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-7.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"></div>' +
         '<aside class="hero-card" aria-label="Example listing">' +
           '<div class="bar"><b>Upcoming on the board</b><span>This week</span></div>' +
           '<div class="body">' +
@@ -587,7 +591,6 @@ body.signed-in .band{display:none}
           '<div class="fact"><b>2026</b><span>IHSA State Photojournalism Champion</span></div>' +
           '<div class="fact"><b>2.5M+</b><span>Social media views</span></div>' +
           '<div class="fact"><b>Mar 2024</b><span>Founded in Barrington, Illinois</span></div>' +
-          '<div class="fact"><b>Best of</b><span>Barrington recognition</span></div>' +
         '</div>' +
         '<p class="small" style="margin-top:16px">Recent work has been featured by IHSA, Sloche, and Offszn, and published by Hollywood Chicago and Fox Valley TV. See more at <a href="https://nwphoto.design" target="_blank" rel="noopener">nwphoto.design</a>.</p>' +
       '</div>' +
@@ -1599,6 +1602,19 @@ body.signed-in .band{display:none}
       if (!wr.error) e.target.reset();
     }
   });
+
+  // Cycle the homepage photo spot through its photos.
+  setInterval(function () {
+    var spot = document.querySelector('[data-slideshow]');
+    if (!spot) return;
+    var pics = spot.querySelectorAll('img');
+    if (pics.length < 2) return;
+    var cur = Number(spot.getAttribute('data-i') || 0);
+    pics[cur].classList.remove('on');
+    cur = (cur + 1) % pics.length;
+    pics[cur].classList.add('on');
+    spot.setAttribute('data-i', cur);
+  }, 4500);
 
   async function refreshBoard() {
     var r = await sb.from('game_board').select('*').order('game_date').order('game_time');
