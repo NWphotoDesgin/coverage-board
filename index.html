@@ -776,7 +776,7 @@ body.signed-in .band{display:none}
         '<div class="pagehead"><div><p class="eyebrow">Game board</p><h2>Upcoming games</h2>' +
         '<p class="sub">See who is covering each game, then request coverage for your athlete by jersey number.</p></div></div>' +
         '<div class="toolbar"><label class="search" style="font-size:0"><span aria-hidden="true">⌕</span>' +
-          '<input id="q" type="search" placeholder="e.g. Barrington, varsity football, Friday" aria-label="Search games"></label></div>' +
+          '<input id="q" type="search" placeholder="e.g. Lincoln, varsity football, Friday" aria-label="Search games"></label></div>' +
         '<div id="board-list" class="games"></div>' +
       '</div>';
   }
@@ -857,14 +857,14 @@ body.signed-in .band{display:none}
       '<div class="pagehead"><div><p class="eyebrow">Photographer</p><h2>Post a game you will cover</h2><p class="sub">Families and coaches see this on the board right away.</p></div></div>' +
       '<div class="panel" style="margin:0 0 16px;border-left:4px solid var(--ink)"><p class="meta" style="margin:0"><strong style="color:var(--ink)">Before you post:</strong> make sure you have permission from the athletic director or the school before attending and photographing a game.</p></div>' +
       '<form class="panel" id="post-form"><div class="form-grid">' +
-        '<div><label class="f" for="p-s">School</label><input class="t" id="p-s" placeholder="e.g. Barrington High School" required></div>' +
+        '<div><label class="f" for="p-s">School</label><input class="t" id="p-s" placeholder="e.g. Lincoln High School" required></div>' +
         '<div><label class="f" for="p-t">Team</label><input class="t" id="p-t" placeholder="e.g. Varsity football" required></div>' +
         '<div><label class="f" for="p-d">Date</label><input class="t" id="p-d" type="date" required></div>' +
         '<div><label class="f" for="p-tm">Start time</label><input class="t" id="p-tm" type="time" required></div>' +
-        '<div class="full"><label class="f" for="p-l">Location</label><input class="t" id="p-l" placeholder="e.g. Barrington HS Stadium, 616 W Main St" required></div>' +
-        '<div class="full"><label class="f" for="p-opp">Opponent (optional)</label><input class="t" id="p-opp" placeholder="e.g. Fremd Varsity football"></div>' +
+        '<div class="full"><label class="f" for="p-l">Location</label><input class="t" id="p-l" placeholder="e.g. Lincoln HS Stadium, 100 Main St" required></div>' +
+        '<div class="full"><label class="f" for="p-opp">Opponent (optional)</label><input class="t" id="p-opp" placeholder="e.g. Westside Varsity football"></div>' +
         '<div><label class="f" for="p-c">Athletes you can cover</label><input class="t" id="p-c" type="number" min="1" value="8" required></div>' +
-        '<div class="full"><label class="f" for="p-u">Portfolio link</label><input class="t" id="p-u" type="url" placeholder="https://nwphoto.design"></div>' +
+        '<div class="full"><label class="f" for="p-u">Portfolio link</label><input class="t" id="p-u" type="url" placeholder="https://example.com"></div>' +
       '</div>' +
       '<h3 style="font:600 20px var(--display);margin:28px 0 6px">Packages for this game</h3>' +
       '<p class="sub" style="margin:0 0 12px">Only packages you offer appear here. Prices come from My packages, and blank prices show as Free.</p>' +
@@ -917,11 +917,11 @@ body.signed-in .band{display:none}
       '<p class="sub">' + who + ' can post a game nobody has booked yet. Local photographers can respond.</p></div></div>' +
       (profile.role === 'coach' && !isApproved() ? '<div class="notice">Your coach account is pending review. Posting unlocks once it is approved.</div>' : '') +
       '<form class="panel" id="wanted-form"><div class="form-grid">' +
-        '<div><label class="f" for="w-s">School</label><input class="t" id="w-s" placeholder="e.g. Fremd High School" required></div>' +
+        '<div><label class="f" for="w-s">School</label><input class="t" id="w-s" placeholder="e.g. Westside High School" required></div>' +
         '<div><label class="f" for="w-t">Team</label><input class="t" id="w-t" placeholder="e.g. Girls soccer JV" required></div>' +
         '<div><label class="f" for="w-d">Date</label><input class="t" id="w-d" type="date" required></div>' +
         '<div><label class="f" for="w-tm">Start time</label><input class="t" id="w-tm" type="time" required></div>' +
-        '<div class="full"><label class="f" for="w-l">Location</label><input class="t" id="w-l" placeholder="e.g. Fremd HS Gym, Palatine" required></div>' +
+        '<div class="full"><label class="f" for="w-l">Location</label><input class="t" id="w-l" placeholder="e.g. Westside HS Gym, Springfield" required></div>' +
         '<div class="full"><label class="f" for="w-c">Athletes to shoot</label><input class="t" id="w-c" type="number" min="1" value="8" required></div>' +
       '</div><div class="row" style="margin-top:20px"><button class="btn dark" type="submit">Post coverage wanted</button></div>' +
       '<p class="msg" id="wanted-msg" role="status"></p></form></div>';
@@ -1128,12 +1128,12 @@ body.signed-in .band{display:none}
     };
     return '<div class="wrap" style="max-width:720px"><div class="pagehead"><div><p class="eyebrow">My profile</p><h2>Your public profile</h2><p class="sub">Families search by city or town and see this profile. Your bio and portfolio are visible to everyone.</p></div></div>' +
       '<div class="panel">' +
-      f('Username', 'pf-username', profile.username || '', 'e.g. northwest_photo') +
+      f('Username', 'pf-username', profile.username || '', 'e.g. jordan_lee') +
       f('Name', 'pf-name', profile.display_name, 'Your name or studio name') +
       '<div style="height:12px"></div>' + f('City or town', 'pf-city', profile.city, 'e.g. Barrington') +
       '<div style="height:12px"></div>' + f('Portfolio link', 'pf-portfolio', profile.portfolio_url, 'https://your-portfolio.com') +
-      '<div style="height:12px"></div><label class="field" for="pf-bio">Bio</label><textarea class="t" id="pf-bio" rows="4" maxlength="600" placeholder="e.g. Sports photographer covering Barrington and Fremd home games since 2024">' + esc(profile.bio || '') + '</textarea>' +
-      '<div style="height:12px"></div><label class="field" for="pf-sports">Schools and sports you cover</label><textarea class="t" id="pf-sports" rows="2" placeholder="e.g. Barrington football, Fremd tennis">' + esc(profile.schools_sports || '') + '</textarea>' +
+      '<div style="height:12px"></div><label class="field" for="pf-bio">Bio</label><textarea class="t" id="pf-bio" rows="4" maxlength="600" placeholder="e.g. Sports photographer covering home games since 2024">' + esc(profile.bio || '') + '</textarea>' +
+      '<div style="height:12px"></div><label class="field" for="pf-sports">Schools and sports you cover</label><textarea class="t" id="pf-sports" rows="2" placeholder="e.g. Lincoln football, Westside tennis">' + esc(profile.schools_sports || '') + '</textarea>' +
       '<div class="row" style="margin-top:16px"><button class="btn" data-action="save-profile">Save profile</button></div>' +
       '<p class="msg" data-msg="profile-msg" role="status"></p></div>' +
       '<div class="panel" style="margin-top:16px"><h3 style="font:600 20px var(--display);margin:0 0 6px">Portfolio photos</h3><p class="meta" style="margin:0 0 12px">Up to 10 photos families can see on your profile. JPG, PNG, or WebP under 10 MB.</p><div id="portfolio-box"><p class="meta">Loading…</p></div></div></div></div>';
@@ -1170,7 +1170,7 @@ body.signed-in .band{display:none}
         '<button class="btn sm" data-action="open-thread" data-id="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Photographer') + '">Message</button></div></article>';
     }).join('') : '<div class="empty" style="grid-column:1/-1"><strong>No photographers found</strong>' + (findCity ? 'Try a nearby city or town, or clear the search.' : 'No photographers have a public profile yet.') + '</div>';
     return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Find photographers</p><h2>Photographers near you</h2><p class="sub">Search by city or town to find photographers who cover your area.</p></div></div>' +
-      '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="find-city" value="' + esc(findCity) + '" placeholder="City or town, e.g. Barrington" style="max-width:320px"><button class="btn" data-action="find-photographers">Search</button>' +
+      '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="find-city" value="' + esc(findCity) + '" placeholder="City or town, e.g. Springfield" style="max-width:320px"><button class="btn" data-action="find-photographers">Search</button>' +
       (findCity ? '<button class="btn ghost" data-action="find-photographers-clear">Clear</button>' : '') + '</div></div>' +
       '<div class="dash-grid">' + cards + '</div></div>';
   }
