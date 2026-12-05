@@ -3,48 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Coverage Board: Coach Prototype</title>
+<title>Coverage Board: Prototype</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 0; background: #f6f6f4; color: #1d1d1b; }
-  header { background: #1d3557; color: #fff; padding: 14px 20px; }
-  header h1 { font-size: 18px; margin: 0; }
-  nav button { background: none; border: 0; color: #cfd8e3; padding: 10px 14px; cursor: pointer; font-size: 14px; }
-  nav button.active { color: #fff; border-bottom: 2px solid #fff; }
-  main { max-width: 860px; margin: 20px auto; padding: 0 16px; }
+  header { background: #1d3557; color: #fff; padding: 12px 20px 0; }
+  header h1 { font-size: 18px; margin: 0 0 8px; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav button { background: none; border: 0; color: #cfd8e3; padding: 9px 14px; cursor: pointer; font-size: 14px; border-bottom: 2px solid transparent; }
+  nav button.active { color: #fff; border-bottom-color: #fff; }
+  main { max-width: 900px; margin: 20px auto; padding: 0 16px; }
   section.card { background: #fff; border-radius: 8px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-  h2 { font-size: 16px; margin: 0 0 10px; }
-  textarea { width: 100%; height: 120px; font-family: monospace; font-size: 13px; box-sizing: border-box; }
+  h2 { font-size: 16px; margin: 0 0 6px; }
+  h3 { font-size: 14px; margin: 14px 0 6px; color: #444; }
+  textarea { width: 100%; height: 110px; font-family: monospace; font-size: 13px; box-sizing: border-box; }
   input, select { padding: 7px; font-size: 14px; margin: 4px 4px 4px 0; }
   button.primary { background: #1d3557; color: #fff; border: 0; padding: 8px 14px; border-radius: 4px; cursor: pointer; }
   button.secondary { background: #e5e9ef; border: 0; padding: 8px 14px; border-radius: 4px; cursor: pointer; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; vertical-align: top; }
   .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
-  .unclaimed { background: #fde2e2; color: #8a1c1c; }
+  .unclaimed, .requested { background: #fde2e2; color: #8a1c1c; }
   .posted { background: #fff3cd; color: #7a5b00; }
-  .booked { background: #d7f0dd; color: #1d5d2c; }
+  .booked, .delivered { background: #d7f0dd; color: #1d5d2c; }
   .wanted { background: #dbe9fb; color: #1d3f7a; }
   .alert { padding: 8px 10px; border-left: 3px solid #1d3557; background: #f2f6fb; margin-bottom: 6px; font-size: 14px; }
-  .error { color: #8a1c1c; font-size: 13px; }
+  .error { color: #8a1c1c; font-size: 13px; min-height: 1em; }
+  .ok { color: #1d5d2c; font-size: 13px; min-height: 1em; }
   .hidden { display: none; }
   .note { font-size: 12px; color: #666; }
+  .privacy { font-size: 12px; background: #f2f6fb; border-radius: 6px; padding: 8px 10px; color: #33415c; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Coverage Board (prototype)</h1>
+  <h1>Coverage Board (prototype, sample data)</h1>
   <nav>
-    <button data-tab="coach" class="active">Coach view</button>
+    <button data-tab="coach" class="active">Coach</button>
+    <button data-tab="parent">Parent</button>
+    <button data-tab="athlete">Athlete</button>
+    <button data-tab="photographer">Photographer</button>
     <button data-tab="board">Public board</button>
   </nav>
 </header>
 
 <main>
-  <!-- Coach view: features 4 (schedule + calendar + alerts) and 1 (coverage wanted) -->
+  <!-- COACH -->
   <div id="coach">
     <section class="card">
       <h2>Team schedule</h2>
-      <p class="note">Paste a schedule as CSV: date,time,opponent,location,home_or_away (dates YYYY-MM-DD, times 24h).</p>
+      <p class="note">CSV: date,time,opponent,location,home_or_away (YYYY-MM-DD, 24h times).</p>
       <textarea id="csv">date,time,opponent,location,home_or_away
 2027-03-12,16:00,Stevenson,Barrington HS,home
 2027-03-14,17:30,Lake Zurich,Lake Zurich HS,away
@@ -58,31 +65,57 @@
     </section>
 
     <section class="card">
-      <h2>Coverage alerts</h2>
-      <p class="note">You follow Barrington Broncos (boys tennis). Alerts appear when a photographer posts one of its games.</p>
-      <div id="alerts"></div>
+      <h2>Game coverage summary</h2>
+      <p class="privacy">Counts only. Photos, athlete names and jersey numbers stay with the families and the photographer.</p>
+      <table id="coachSummary"></table>
     </section>
 
     <section class="card">
-      <h2>Request coverage for a game</h2>
-      <p class="note">Posts a "coverage wanted" listing on the public board.</p>
+      <h2>Post "coverage wanted"</h2>
+      <p class="note">Shows on the public board so local photographers can respond.</p>
       <select id="wantedGame"></select>
       <button class="primary" id="postWanted">Post coverage wanted</button>
+      <p class="ok" id="wantedMsg"></p>
+    </section>
+
+    <section class="card">
+      <h2>Alerts</h2>
+      <p class="note">Alerts when a photographer posts one of your team's games.</p>
+      <div id="alerts"></div>
     </section>
   </div>
 
-  <!-- Public board: search by school or date. No athlete names or jersey numbers appear here. -->
-  <div id="board" class="hidden">
+  <!-- PARENT -->
+  <div id="parent" class="hidden">
     <section class="card">
-      <h2>Upcoming games</h2>
-      <input id="searchSchool" placeholder="School">
-      <input id="searchDate" type="date">
-      <button class="secondary" id="searchBtn">Search</button>
-      <table id="results"></table>
+      <h2>Games with coverage</h2>
+      <p class="note">Browse games and request coverage for your athlete by jersey number.</p>
+      <table id="parentGames"></table>
+      <p class="error" id="parentError"></p>
     </section>
 
     <section class="card">
-      <h2>Photographer: post a game</h2>
+      <h2>Your requests and galleries</h2>
+      <table id="parentRequests"></table>
+      <p class="note">Galleries are visible only to you. Share one with your athlete if you want.</p>
+    </section>
+  </div>
+
+  <!-- ATHLETE -->
+  <div id="athlete" class="hidden">
+    <section class="card">
+      <h2>Your galleries</h2>
+      <p class="note">Enter your jersey number. You'll see only galleries your parent chose to share with you.</p>
+      <input id="athleteJersey" placeholder="Jersey number" inputmode="numeric" maxlength="3">
+      <button class="secondary" id="athleteView">Show my galleries</button>
+      <table id="athleteGalleries"></table>
+    </section>
+  </div>
+
+  <!-- PHOTOGRAPHER -->
+  <div id="photographer" class="hidden">
+    <section class="card">
+      <h2>Post a game</h2>
       <input id="postSchool" placeholder="School">
       <input id="postOpponent" placeholder="Opponent">
       <input id="postDate" type="date">
@@ -90,6 +123,36 @@
       <input id="postCapacity" type="number" min="0" placeholder="Athletes you can cover">
       <button class="primary" id="postGame">Post game</button>
       <p class="error" id="postError"></p>
+    </section>
+
+    <section class="card">
+      <h2>Game-day shot list</h2>
+      <p class="privacy">Jersey numbers only. Parent contact details are not shown.</p>
+      <select id="shotGame"></select>
+      <table id="shotList"></table>
+    </section>
+
+    <section class="card">
+      <h2>Deliver galleries</h2>
+      <p class="note">Each gallery goes only to the parent who requested it.</p>
+      <table id="deliveries"></table>
+    </section>
+
+    <section class="card">
+      <h2>Coverage wanted near you</h2>
+      <table id="wantedList"></table>
+    </section>
+  </div>
+
+  <!-- PUBLIC BOARD -->
+  <div id="board" class="hidden">
+    <section class="card">
+      <h2>Upcoming games</h2>
+      <input id="searchSchool" placeholder="School">
+      <input id="searchDate" type="date">
+      <button class="secondary" id="searchBtn">Search</button>
+      <table id="results"></table>
+      <p class="note">Athlete names and jersey numbers are never shown here.</p>
     </section>
   </div>
 </main>
@@ -237,37 +300,150 @@
 
 </script>
 <script>
+// Coverage requests and galleries.
+// Privacy rules built in:
+// - Photographers see jersey numbers for a game, never parent identities.
+// - Coaches see counts only (families, requests, galleries delivered), never photos or jersey numbers.
+// - Galleries go only to the requesting parent. Athletes see a gallery only if the parent shares it.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.BookingLogic = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  function createBookings() {
+    const requests = [];
+    const galleries = [];
+    let seq = 0;
+
+    function findRequest(id) {
+      const r = requests.find((x) => x.id === id);
+      if (!r) throw new Error("Request not found");
+      return r;
+    }
+
+    return {
+      // A parent requests coverage of their child by jersey number (1 to 3 digits).
+      requestCoverage({ gameId, parentId, jerseyNumber }) {
+        if (!gameId || !parentId) throw new Error("gameId and parentId are required");
+        const jn = String(jerseyNumber || "").trim();
+        if (!/^\d{1,3}$/.test(jn)) throw new Error("Jersey number must be 1 to 3 digits");
+        const existing = requests.find(
+          (r) => r.gameId === gameId && r.parentId === parentId && r.jerseyNumber === jn && r.status !== "cancelled"
+        );
+        if (existing) return existing;
+        const r = { id: "R" + ++seq, gameId, parentId, jerseyNumber: jn, status: "requested", sharedWithAthlete: false };
+        requests.push(r);
+        return r;
+      },
+
+      cancel(requestId, parentId) {
+        const r = findRequest(requestId);
+        if (r.parentId !== parentId) throw new Error("Only the requesting parent can cancel");
+        if (r.status === "delivered") throw new Error("Gallery already delivered");
+        r.status = "cancelled";
+        return r;
+      },
+
+      // Photographer's game-day shot list: jersey numbers only.
+      shotList(gameId) {
+        return requests
+          .filter((r) => r.gameId === gameId && r.status !== "cancelled")
+          .map((r) => ({ requestId: r.id, jerseyNumber: r.jerseyNumber }));
+      },
+
+      // Photographer delivers the gallery; it goes only to the requesting parent.
+      deliverGallery(requestId, photoCount) {
+        const r = findRequest(requestId);
+        if (r.status === "cancelled") throw new Error("Request was cancelled");
+        if (!(photoCount > 0)) throw new Error("photoCount must be greater than 0");
+        r.status = "delivered";
+        r.photoCount = photoCount;
+        return r;
+      },
+
+      // Parent chooses whether the athlete can see this gallery.
+      shareWithAthlete(requestId, parentId, shared) {
+        const r = findRequest(requestId);
+        if (r.parentId !== parentId) throw new Error("Only the requesting parent can share");
+        if (r.status !== "delivered") throw new Error("Gallery not delivered yet");
+        r.sharedWithAthlete = !!shared;
+        return r;
+      },
+
+      requestsFor(parentId) {
+        return requests.filter((r) => r.parentId === parentId && r.status !== "cancelled");
+      },
+
+      // Parent's own galleries.
+      galleriesFor(parentId) {
+        return requests.filter((r) => r.parentId === parentId && r.status === "delivered");
+      },
+
+      // Athlete sees only galleries the parent shared, for their own jersey number.
+      athleteGalleries(jerseyNumber) {
+        return requests.filter(
+          (r) => r.jerseyNumber === String(jerseyNumber) && r.status === "delivered" && r.sharedWithAthlete
+        );
+      },
+
+      // Coach sees counts only. No photos, names or jersey numbers.
+      coachSummary(gameId) {
+        const rs = requests.filter((r) => r.gameId === gameId && r.status !== "cancelled");
+        return {
+          families: new Set(rs.map((r) => r.parentId)).size,
+          requests: rs.length,
+          delivered: rs.filter((r) => r.status === "delivered").length,
+        };
+      },
+    };
+  }
+
+  return { createBookings };
+});
+
+</script>
+<script>
 (function () {
-  const TEAM = "Barrington Broncos";
-  const COACH_ID = "coachA";
   const board = CoachLogic.createBoard();
+  const bookings = BookingLogic.createBookings();
+  const COACH_ID = "coachA";
+  const PARENT_ID = "parent-1";
+  const PHOTOGRAPHER = "Northwest Photography";
   board.follow("bar-boys-tennis", COACH_ID);
 
   let schedule = [];
-
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const label = (s) => (s === "wanted" ? "Coverage wanted" : s === "posted" ? "Posted" : s === "unclaimed" ? "No coverage yet" : s === "requested" ? "Requested" : s === "delivered" ? "Delivered" : s === "booked" ? "Booked" : s);
+
+  // Seed one posted game so the parent and photographer views have something to show.
+  let seedGame = board.postGame({ teamId: "bar-boys-tennis", school: "Barrington", opponent: "Stevenson", date: "2027-03-12", time: "16:00", photographer: PHOTOGRAPHER, athleteCapacity: 8 });
 
   // Tabs
   document.querySelectorAll("nav button").forEach((b) =>
     b.addEventListener("click", () => {
       document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("active", x === b));
-      $("coach").classList.toggle("hidden", b.dataset.tab !== "coach");
-      $("board").classList.toggle("hidden", b.dataset.tab !== "board");
-      renderBoard();
+      ["coach", "parent", "athlete", "photographer", "board"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+      renderAll();
     })
   );
 
+  // ---------- COACH ----------
   function renderSchedule() {
-    const rows = schedule.map((g) => {
-      const pill = `<span class="pill ${esc(g.coverage)}">${esc(g.coverage === "unclaimed" ? "No coverage yet" : g.coverage === "posted" ? "Coverage posted" : "Booked")}</span>`;
-      return `<tr><td>${esc(g.date)} ${esc(g.time)}</td><td>${esc(g.homeAway)} vs ${esc(g.opponent)}</td><td>${esc(g.location)}</td><td>${pill}</td></tr>`;
-    });
+    const rows = schedule.map((g) => `<tr><td>${esc(g.date)} ${esc(g.time)}</td><td>${esc(g.homeAway)} vs ${esc(g.opponent)}</td><td>${esc(g.location)}</td><td><span class="pill ${esc(g.coverage)}">${esc(label(g.coverage))}</span></td></tr>`);
     $("schedule").innerHTML = rows.length ? `<tr><th>When</th><th>Game</th><th>Where</th><th>Coverage</th></tr>${rows.join("")}` : "";
-    $("wantedGame").innerHTML = schedule
-      .filter((g) => g.coverage === "unclaimed")
-      .map((g) => `<option value="${esc(g.id)}">${esc(g.date)} vs ${esc(g.opponent)}</option>`)
-      .join("");
+    $("wantedGame").innerHTML = schedule.filter((g) => g.coverage === "unclaimed").map((g) => `<option value="${esc(g.id)}">${esc(g.date)} vs ${esc(g.opponent)}</option>`).join("");
+    renderCoachSummary();
+  }
+
+  function renderCoachSummary() {
+    const rows = schedule.map((g) => {
+      const listing = board.listings().find((l) => l.opponent === g.opponent && l.date === g.date);
+      const s = listing ? bookings.coachSummary(listing.id) : { families: 0, requests: 0, delivered: 0 };
+      return `<tr><td>${esc(g.date)} vs ${esc(g.opponent)}</td><td>${s.families} families</td><td>${s.requests} requests</td><td>${s.delivered} galleries delivered</td></tr>`;
+    });
+    $("coachSummary").innerHTML = rows.length ? `<tr><th>Game</th><th>Families</th><th>Requests</th><th>Delivered</th></tr>${rows.join("")}` : '<tr><td class="note">Import a schedule to see counts.</td></tr>';
   }
 
   function renderAlerts() {
@@ -283,7 +459,7 @@
   });
 
   $("download").addEventListener("click", () => {
-    const blob = new Blob([CoachLogic.toIcs(schedule, TEAM)], { type: "text/calendar" });
+    const blob = new Blob([CoachLogic.toIcs(schedule, "Barrington Broncos")], { type: "text/calendar" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "barrington-schedule.ics";
@@ -295,48 +471,154 @@
     if (!game) return;
     board.postCoverageWanted({ teamId: "bar-boys-tennis", school: "Barrington", opponent: game.opponent, date: game.date, time: game.time, coachId: COACH_ID });
     game.coverage = "posted";
-    renderSchedule();
-    renderBoard();
+    $("wantedMsg").textContent = "Posted to the public board.";
+    renderAll();
   });
 
+  // ---------- PARENT ----------
+  function renderParentGames() {
+    const games = board.listings().filter((l) => l.status === "posted");
+    $("parentGames").innerHTML = games.length
+      ? `<tr><th>When</th><th>Game</th><th>Photographer</th><th>Request coverage</th></tr>` +
+        games.map((l) => `<tr><td>${esc(l.date)} ${esc(l.time)}</td><td>${esc(l.school)} vs ${esc(l.opponent)}</td><td>${esc(l.photographer)}</td><td>
+          <input id="jn-${esc(l.id)}" placeholder="Jersey #" inputmode="numeric" maxlength="3" style="width:90px">
+          <button class="primary" onclick="requestFor('${esc(l.id)}')">Request</button></td></tr>`).join("")
+      : '<tr><td class="note">No posted games yet.</td></tr>';
+  }
+
+  window.requestFor = function (gameId) {
+    const jn = $("jn-" + gameId).value;
+    try {
+      bookings.requestCoverage({ gameId, parentId: PARENT_ID, jerseyNumber: jn });
+      $("parentError").textContent = "";
+      renderAll();
+    } catch (e) {
+      $("parentError").textContent = e.message;
+    }
+  };
+
+  window.shareGallery = function (requestId, shared) {
+    bookings.shareWithAthlete(requestId, PARENT_ID, shared);
+    renderAll();
+  };
+
+  window.cancelRequest = function (requestId) {
+    bookings.cancel(requestId, PARENT_ID);
+    renderAll();
+  };
+
+  function renderParentRequests() {
+    const rs = bookings.requestsFor(PARENT_ID);
+    $("parentRequests").innerHTML = rs.length
+      ? `<tr><th>Game</th><th>Jersey</th><th>Status</th><th></th></tr>` +
+        rs.map((r) => {
+          const g = board.listings().find((l) => l.id === r.gameId);
+          const gameName = g ? `${esc(g.school)} vs ${esc(g.opponent)}` : esc(r.gameId);
+          const delivered = r.status === "delivered";
+          const action = delivered
+            ? `<label><input type="checkbox" ${r.sharedWithAthlete ? "checked" : ""} onchange="shareGallery('${esc(r.id)}', this.checked)"> Share with athlete</label>`
+            : `<button class="secondary" onclick="cancelRequest('${esc(r.id)}')">Cancel</button>`;
+          return `<tr><td>${gameName}</td><td>#${esc(r.jerseyNumber)}</td><td><span class="pill ${esc(r.status)}">${esc(label(r.status))}</span>${delivered ? ` · ${r.photoCount} photos` : ""}</td><td>${action}</td></tr>`;
+        }).join("")
+      : '<tr><td class="note">No requests yet.</td></tr>';
+  }
+
+  // ---------- ATHLETE ----------
+  $("athleteView").addEventListener("click", renderAthlete);
+  function renderAthlete() {
+    const jn = $("athleteJersey").value.trim();
+    if (!jn) {
+      $("athleteGalleries").innerHTML = '<tr><td class="note">Enter a jersey number.</td></tr>';
+      return;
+    }
+    const gs = bookings.athleteGalleries(jn);
+    $("athleteGalleries").innerHTML = gs.length
+      ? `<tr><th>Game</th><th>Photos</th></tr>` + gs.map((r) => {
+          const g = board.listings().find((l) => l.id === r.gameId);
+          return `<tr><td>${g ? esc(g.school) + " vs " + esc(g.opponent) : esc(r.gameId)}</td><td>${r.photoCount}</td></tr>`;
+        }).join("")
+      : '<tr><td class="note">Nothing shared with you yet.</td></tr>';
+  }
+
+  // ---------- PHOTOGRAPHER ----------
   $("postGame").addEventListener("click", () => {
-    const school = $("postSchool").value.trim();
-    const opponent = $("postOpponent").value.trim();
     try {
       board.postGame({
-        teamId: school.toLowerCase().replace(/\s+/g, "-") + "-boys-tennis",
-        school,
-        opponent,
+        teamId: $("postSchool").value.trim().toLowerCase().replace(/\s+/g, "-") + "-boys-tennis",
+        school: $("postSchool").value.trim(),
+        opponent: $("postOpponent").value.trim(),
         date: $("postDate").value,
         time: $("postTime").value,
-        photographer: "Northwest Photography",
+        photographer: PHOTOGRAPHER,
         athleteCapacity: Number($("postCapacity").value) || 0,
       });
       $("postError").textContent = "";
-      const match = schedule.find((g) => g.opponent.toLowerCase() === opponent.toLowerCase() && g.date === $("postDate").value);
-      if (match) match.coverage = "posted";
-      renderSchedule();
-      renderAlerts();
-      renderBoard();
+      renderAll();
     } catch (e) {
       $("postError").textContent = e.message;
     }
   });
 
-  $("searchBtn").addEventListener("click", renderBoard);
+  function renderPhotographer() {
+    const mine = board.listings().filter((l) => l.status === "posted" && l.photographer === PHOTOGRAPHER);
+    const current = $("shotGame").value || (mine[0] && mine[0].id);
+    $("shotGame").innerHTML = mine.map((l) => `<option value="${esc(l.id)}" ${l.id === current ? "selected" : ""}>${esc(l.date)} ${esc(l.school)} vs ${esc(l.opponent)}</option>`).join("");
+    const gid = $("shotGame").value || current;
+    const shots = gid ? bookings.shotList(gid) : [];
+    $("shotList").innerHTML = shots.length
+      ? `<tr><th>Jersey #</th><th>Status</th></tr>` + shots.map((s) => {
+          const r = bookings.requestsFor(PARENT_ID).find((x) => x.id === s.requestId);
+          return `<tr><td>#${esc(s.jerseyNumber)}</td><td><span class="pill ${esc(r ? r.status : "requested")}">${esc(label(r ? r.status : "requested"))}</span></td></tr>`;
+        }).join("")
+      : '<tr><td class="note">No requests for this game yet.</td></tr>';
 
+    const pending = bookings.requestsFor(PARENT_ID).filter((r) => r.status === "requested");
+    $("deliveries").innerHTML = pending.length
+      ? `<tr><th>Game</th><th>Jersey</th><th>Photos</th><th></th></tr>` + pending.map((r) => {
+          const g = board.listings().find((l) => l.id === r.gameId);
+          return `<tr><td>${g ? esc(g.opponent) : esc(r.gameId)}</td><td>#${esc(r.jerseyNumber)}</td><td><input id="pc-${esc(r.id)}" type="number" min="1" placeholder="count" style="width:80px"></td><td><button class="primary" onclick="deliver('${esc(r.id)}')">Deliver</button></td></tr>`;
+        }).join("")
+      : '<tr><td class="note">Nothing waiting for delivery.</td></tr>';
+
+    const wanted = board.listings().filter((l) => l.status === "wanted");
+    $("wantedList").innerHTML = wanted.length
+      ? `<tr><th>Game</th><th>When</th><th></th></tr>` + wanted.map((l) => `<tr><td>${esc(l.school)} vs ${esc(l.opponent)}</td><td>${esc(l.date)} ${esc(l.time)}</td><td><span class="pill wanted">Coverage wanted</span></td></tr>`).join("")
+      : '<tr><td class="note">No open requests.</td></tr>';
+  }
+
+  window.deliver = function (requestId) {
+    const count = Number($("pc-" + requestId).value);
+    try {
+      bookings.deliverGallery(requestId, count);
+      renderAll();
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
+  $("shotGame").addEventListener("change", renderPhotographer);
+
+  // ---------- PUBLIC BOARD ----------
+  $("searchBtn").addEventListener("click", renderBoard);
   function renderBoard() {
     const results = board.search({ school: $("searchSchool").value.trim() || undefined, date: $("searchDate").value || undefined });
     $("results").innerHTML = results.length
-      ? `<tr><th>When</th><th>Game</th><th>Status</th><th>Photographer</th></tr>` +
-        results.map((l) => `<tr><td>${esc(l.date)} ${esc(l.time)}</td><td>${esc(l.school)} vs ${esc(l.opponent)}</td><td><span class="pill ${esc(l.status)}">${esc(l.status === "wanted" ? "Coverage wanted" : "Posted")}</span></td><td>${esc(l.photographer || "Needed")}</td></tr>`).join("")
+      ? `<tr><th>When</th><th>Game</th><th>Status</th><th>Photographer</th></tr>` + results.map((l) => `<tr><td>${esc(l.date)} ${esc(l.time)}</td><td>${esc(l.school)} vs ${esc(l.opponent)}</td><td><span class="pill ${esc(l.status)}">${esc(label(l.status))}</span></td><td>${esc(l.photographer || "Needed")}</td></tr>`).join("")
       : '<tr><td class="note">No games match.</td></tr>';
-    renderAlerts();
   }
 
-  // Start with the sample schedule loaded.
+  function renderAll() {
+    renderSchedule();
+    renderAlerts();
+    renderParentGames();
+    renderParentRequests();
+    renderAthlete();
+    renderPhotographer();
+    renderBoard();
+  }
+
   $("import").click();
-  renderBoard();
+  renderAll();
 })();
 </script>
 </body>
