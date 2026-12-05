@@ -877,7 +877,7 @@ body.signed-in .band{display:none}
       return '<div class="panel pkg-row" data-pkg-row="' + esc(p.id) + '"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox"' + (m.enabled ? ' checked' : '') + '><strong style="font-size:17px">' + esc(p.name) + '</strong></label>' +
         '<p class="meta" style="margin:8px 0 12px">' + esc(p.description || '') + '</p>' +
         '<label class="f" style="margin-top:0">Your price (USD, blank = free)</label>' +
-        '<input class="t" type="number" min="0" style="max-width:220px" value="' + (m.price_cents ? (m.price_cents / 100) : '') + '">' + sug + '</div>';
+        '<input class="t" type="number" min="0" placeholder="e.g. 25" style="max-width:220px" value="' + (m.price_cents ? (m.price_cents / 100) : '') + '">' + sug + '</div>';
     }).join('');
     var customRows = (c.data || []).map(function (x) {
       return '<div class="panel" data-custom-row="' + esc(x.id) + '"><div class="game-top"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-custom-toggle="' + esc(x.id) + '"' + (x.enabled ? ' checked' : '') + '><strong style="font-size:17px">' + esc(x.name) + '</strong></label>' +
