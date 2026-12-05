@@ -467,8 +467,9 @@ body.signed-in .who{display:block}
       var where = [x.school, x.team].filter(Boolean).join(' · ');
       return '<div class="dash-row"><div><strong>' + esc(x.display_name || 'Member') + '</strong><br><span>' + esc(label) + (where ? ' · ' + esc(where) : '') + '</span></div>' +
         '<button class="btn sm" data-action="open-thread" data-id="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Member') + '">Message</button></div>';
-    }).join('') : '<p class="sub" style="margin:0">No other approved members yet.</p>';
-    return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Messages</p><h2>Talk to anyone on the board</h2><p class="sub">Photographers, coaches, and families can message each other directly.</p></div></div>' +
+    }).join('') : '<p class="sub" style="margin:0">No conversations yet. Enter someone\'s 10-digit code below to start one.</p>';
+    return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Messages</p><h2>Your conversations</h2><p class="sub">Find someone with their 10-digit code from their account page.</p></div></div>' +
+      '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="code-find" inputmode="numeric" maxlength="10" placeholder="10-digit code" style="max-width:240px"><button class="btn" data-action="find-code">Message</button></div><p class="msg" data-msg="code-msg" role="status"></p></div>' +
       '<section class="dash-next">' + rows + '</section></div>';
   }
   function bubble(m) {
@@ -748,6 +749,7 @@ body.signed-in .who{display:block}
     return '<div class="wrap" style="max-width:620px"><div class="pagehead"><div><p class="eyebrow">Account</p><h2>' + esc(profile.display_name || 'Your account') + '</h2></div></div>' +
       '<div class="panel"><p class="meta" style="margin:0 0 12px">Role: <strong style="color:var(--ink)">' + esc(ROLE_LABEL[profile.role] || profile.role) + '</strong></p>' +
       '<p class="meta" style="margin:0 0 18px">Status: ' + status + '</p>' +
+      (profile.contact_code ? '<div class="panel" style="margin:0 0 16px;background:var(--accent-soft)"><p class="meta" style="margin:0 0 6px">Your messaging code</p><p style="margin:0;font:700 26px var(--display);letter-spacing:.12em;color:var(--ink)">' + esc(profile.contact_code.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')) + '</p><p class="meta" style="margin:6px 0 0">Share it so others can message you in Messages.</p></div>' : '') +
       (profile.status === 'rejected' ? '<div class="account-row" style="margin-bottom:12px"><button class="btn" data-action="reapply">Reapply for approval</button><p class="msg" data-msg="reapply-msg" role="status"></p></div>' : '') +
       (profile.is_admin ? '<div class="panel" style="margin:0 0 12px;background:var(--accent-soft)"><p class="meta" style="margin:0 0 10px"><strong style="color:var(--ink)">Admin testing:</strong> switch your own role to try each view.</p>' +
         '<div class="row"><select class="t" id="role-switch" style="max-width:240px"><option value="photographer"' + (profile.role === 'photographer' ? ' selected' : '') + '>Photographer</option>' +
@@ -823,6 +825,18 @@ body.signed-in .who{display:block}
       setMsg('si-msg', 'Signed in. Opening your home page…', 'ok');
       view = 'home'; await loadSession(); render();
       return;
+    }
+    if (action === 'find-code') {
+      var code = (document.getElementById('code-find').value || '').replace(/\D/g, '');
+      if (!/^\d{10}$/.test(code)) { setMsg('code-msg', 'Enter the full 10-digit code.', 'err'); return; }
+      btn.disabled = true;
+      var fr = await sb.rpc('find_member_by_code', { p_code: code });
+      btn.disabled = false;
+      if (fr.error) { setMsg('code-msg', fr.error.message, 'err'); return; }
+      var hit = (fr.data || [])[0];
+      if (!hit) { setMsg('code-msg', 'No approved member has that code.', 'err'); return; }
+      peerId = hit.id; peerName = hit.display_name || 'Member';
+      view = 'thread'; render(); return;
     }
     if (action === 'open-thread') {
       peerId = btn.getAttribute('data-id'); peerName = btn.getAttribute('data-name') || 'Member';
