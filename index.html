@@ -486,7 +486,16 @@ body.signed-in .band{display:none}
       return '<div class="dash-row"><div><strong>' + esc(g.school) + '</strong> · ' + esc(g.team) + '<br><span>' + esc(g.location) + '</span></div><span>' +
         esc(d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })) + ' · ' + (g.wanted ? 'Coverage wanted' : 'Photographer booked') + '</span></div>';
     }).join('') : '<p class="sub" style="margin:0">No games are posted yet.</p>';
-    rows = rows + reqHtml;
+    var nRes = await sb.from('notifications').select('id,text,tab,read,created_at').order('created_at', { ascending: false }).limit(8);
+    var notes = nRes.error ? [] : (nRes.data || []);
+    var unread = notes.filter(function (n) { return !n.read; }).length;
+    var notifHtml = '<h2 style="font:600 22px var(--display);margin:28px 0 12px;text-transform:uppercase">Notifications' + (unread ? ' <span class="chip warn">' + unread + ' new</span>' : '') + '</h2>' +
+      (notes.length ? notes.map(function (n) {
+        return '<div class="dash-row" style="' + (n.read ? '' : 'font-weight:600') + '"><div>' + esc(n.text) + '</div><span style="display:flex;gap:8px">' +
+          (n.tab ? '<button class="btn sm ghost" data-go="' + esc(n.tab) + '">Open</button>' : '') + '</span></div>';
+      }).join('') + (unread ? '<div style="margin-top:12px"><button class="btn sm dark" data-action="mark-read">Mark all as read</button></div>' : '')
+        : '<p class="sub" style="margin:0">Nothing new. You will see approvals, requests, and messages here.</p>');
+    rows = rows + reqHtml + notifHtml;
     return '<div class="wrap">' +
       '<div class="dash-hello"><div><p class="eyebrow">Welcome back</p><h1>Hi, ' + esc(name) + '</h1></div>' +
       '<button class="btn ghost" data-go="board">Full game board</button></div>' +
@@ -1301,6 +1310,10 @@ body.signed-in .band{display:none}
       return;
     }
 
+    if (action === 'mark-read') {
+      await sb.rpc('mark_notifications_read');
+      view = 'home'; render(); return;
+    }
     if (action === 'open-gallery') {
       galleryGameId = btn.getAttribute('data-id');
       view = 'gallery'; render(); return;
