@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Coverage Board connects sports photographers, coaches, and families around upcoming games.">
+<title>Coverage Board — Redesign Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap" rel="stylesheet">
+<style>
+/* Light off-green palette. Fonts requested: Agate Recut (display), Radio Grotesk (body and UI),
+   Fragment Mono (labels). The two commercial faces load only once their files are added; until then
+   the fallbacks below render. */
+@font-face{font-family:"Agate Recut";src:local("Agate Recut"),local("AgateRecut-Regular")}
+@font-face{font-family:"Radio Grotesk";src:local("Radio Grotesk"),local("RadioGrotesk-Regular")}
+:root{
+  --canvas:#E6EBDD; --surface:#D3DCC5; --ink:#1E2A1B; --muted:#5C6A55; --border:#AFBBA1;
+  --band:#1E2A1B; --sunburst:#FFD731; --mint:#7FD9A6; --blue:#7DB8F0;
+  --pill:36px; --ghost:22.5px; --card:12px;
+  --display:"Agate Recut", Georgia, "Times New Roman", serif;
+  --body:"Radio Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono:"Fragment Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--body);overflow-x:hidden}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:1px dashed var(--ink);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto}
+
+/* Nav */
+.nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 32px;background:var(--canvas);flex-wrap:wrap}
+.wordmark{font-family:var(--display);font-size:18px;text-transform:uppercase;text-decoration:none}
+.links{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.links a{border:1px solid var(--ink);border-radius:var(--ghost);padding:7px 14px;font-family:var(--mono);font-size:12px;text-transform:uppercase;text-decoration:none}
+.links a:hover{background:var(--surface)}
+.links a.fill{background:var(--ink);color:var(--canvas);border-color:var(--ink)}
+
+/* Hero */
+.hero{padding:72px 32px 80px;border-bottom:1px dashed var(--border)}
+.hero-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
+.label{font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.display{font-family:var(--display);font-size:clamp(56px,10vw,128px);line-height:.9;font-weight:400;text-transform:uppercase;margin:0}
+.tagline{font-family:var(--display);font-size:clamp(20px,2.6vw,28px);line-height:1;text-transform:uppercase;margin:24px 0 18px}
+.body{font-size:18px;line-height:1.45;max-width:52ch;margin:0 0 16px}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:28px}
+.btn-fill{display:inline-block;background:var(--ink);color:var(--canvas);border:0;border-radius:var(--pill);padding:14px 24px;font-family:var(--mono);font-size:12px;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.btn-fill:hover{filter:brightness(1.25)}
+.btn-ghost{display:inline-block;border:1px solid var(--ink);border-radius:var(--ghost);padding:8px 16px;font-family:var(--mono);font-size:12px;text-transform:uppercase;text-decoration:none;background:transparent;cursor:pointer}
+.btn-ghost:hover{background:var(--surface)}
+
+/* Photo slideshow */
+.slideshow{position:relative}
+.slides{position:relative;aspect-ratio:4/5;border:1px solid var(--ink);border-radius:var(--card);overflow:hidden;background:var(--surface)}
+.slide{position:absolute;inset:0;margin:0;opacity:0;transition:opacity .6s cubic-bezier(.65,0,.35,1)}
+.slide.active{opacity:1}
+.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;background:var(--surface);border:0}
+.ph span{font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--muted)}
+.slide figcaption{position:absolute;left:14px;bottom:14px;right:14px;font-family:var(--mono);font-size:10px;text-transform:uppercase;background:var(--canvas);border:1px solid var(--ink);border-radius:var(--pill);padding:5px 12px;width:max-content;max-width:calc(100% - 28px)}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
+.dots{display:flex;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;border:1px solid var(--ink);background:transparent;padding:0;cursor:pointer}
+.dot[aria-current="true"]{background:var(--ink)}
+.arrows{display:flex;gap:8px}
+.count-line{font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--muted);margin:0}
+
+/* Marquee */
+.marquee{background:var(--band);color:var(--canvas);overflow:hidden;white-space:nowrap;padding:14px 0;border-bottom:1px dashed var(--border)}
+.marquee-track{display:inline-block;animation:scroll 30s linear infinite;font-family:var(--mono);font-size:13px;text-transform:uppercase}
+.marquee-track span{margin:0 28px}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* Sections */
+section{padding:88px 32px;border-bottom:1px dashed var(--border)}
+.heading{font-family:var(--display);font-size:clamp(36px,5vw,56px);line-height:.95;font-weight:400;text-transform:uppercase;margin:0 0 20px}
+.subheading{font-family:var(--display);font-size:20px;line-height:1.05;font-weight:400;text-transform:uppercase;margin:0 0 12px}
+.lead{font-size:18px;line-height:1.45;max-width:56ch;margin:0}
+
+/* Stickers */
+.sticker{display:inline-block;border-radius:var(--pill);padding:5px 12px;font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--ink);border:1px solid var(--ink);white-space:nowrap}
+.s-posted{background:var(--mint)} .s-wanted{background:var(--sunburst)} .s-booked{background:var(--blue)} .s-soon{background:transparent;border-color:var(--muted);color:var(--muted)}
+
+/* Board cards */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+@media(max-width:860px){.cards{grid-template-columns:1fr}}
+.card{background:var(--surface);border-radius:var(--card);padding:24px;display:flex;flex-direction:column;gap:14px}
+.card.wanted{border:1px dashed var(--ink)}
+.card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.matchup{font-family:var(--display);font-size:22px;line-height:1.05;font-weight:400;text-transform:uppercase;margin:0}
+.meta{border-top:1px dashed var(--border);padding-top:12px;font-family:var(--mono);font-size:11px;text-transform:uppercase;display:grid;gap:8px}
+.meta span{color:var(--muted);margin-right:8px}
+
+/* Jersey finder */
+.finder{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+@media(max-width:860px){.finder{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:22px}
+.field label{font-family:var(--mono);font-size:11px;text-transform:uppercase}
+.field input,.field select{background:transparent;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:10px 4px;font-size:16px;outline:none}
+.field select option{background:var(--canvas)}
+.result{border:1px dashed var(--border);border-radius:var(--card);padding:24px;min-height:150px;display:flex;flex-direction:column;gap:10px}
+.result p{margin:0;font-size:16px;line-height:1.45}
+.msg{font-family:var(--mono);font-size:12px;text-transform:uppercase;color:var(--ink);min-height:1em;margin:0}
+
+/* Steps */
+.steps{list-style:none;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(4,1fr)}
+.steps li{border-top:1px dashed var(--border);padding:22px 20px 0 0}
+.steps .n{font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.steps h3{margin:0 0 8px;font-family:var(--display);font-size:20px;font-weight:400;text-transform:uppercase}
+.steps p{margin:0;font-size:15px;line-height:1.45}
+@media(max-width:900px){.steps{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.steps{grid-template-columns:1fr}}
+
+/* Audience */
+.aud{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+@media(max-width:860px){.aud{grid-template-columns:1fr}}
+.aud article{border:1px solid var(--ink);border-radius:var(--card);padding:26px;display:flex;flex-direction:column;gap:12px}
+.aud p{margin:0;font-size:16px;line-height:1.45}
+.aud ul{margin:4px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.45}
+.aud li{border-top:1px dashed var(--border);padding:10px 0}
+.aud .btn-ghost{align-self:flex-start;margin-top:auto}
+
+/* Shot list */
+.shots{border:1px solid var(--ink);border-radius:var(--card);padding:26px;max-width:560px}
+.shot{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed var(--border);font-family:var(--mono);font-size:13px;text-transform:uppercase;cursor:pointer}
+.shot:last-of-type{border-bottom:0}
+.shot input{accent-color:var(--ink);width:16px;height:16px;margin:0}
+.count{font-family:var(--mono);font-size:12px;text-transform:uppercase;margin:16px 0 0}
+
+/* Features */
+.feat{display:grid;grid-template-columns:220px 1fr;gap:20px;padding:22px 0;border-top:1px dashed var(--border);align-items:baseline}
+.feat:last-child{border-bottom:1px dashed var(--border)}
+.feat h3{margin:0;font-family:var(--display);font-size:20px;font-weight:400;text-transform:uppercase}
+.feat p{margin:0;font-size:16px;line-height:1.45}
+@media(max-width:640px){.feat{grid-template-columns:1fr;gap:8px}}
+
+/* Launch example */
+.quote{border:1px dashed var(--ink);border-radius:var(--card);padding:32px;max-width:760px}
+.quote p{margin:0;font-size:20px;line-height:1.45}
+.quote p+p{margin-top:14px;font-size:15px;color:var(--muted)}
+
+/* Closing */
+.closing .display{font-size:clamp(48px,8vw,104px)}
+.credit{padding:32px;font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.credit a{color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Main">
+  <a class="wordmark" href="#top">Coverage Board</a>
+  <div class="links">
+    <a href="#board">Board</a>
+    <a href="#finder">Jersey finder</a>
+    <a href="#how">How it works</a>
+    <a href="#who">Who it's for</a>
+    <a class="fill" href="#board">Open the board</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-grid wrap">
+    <div>
+      <p class="label">Sports photo coverage, in one place</p>
+      <h1 class="display">Coverage<br>Board</h1>
+      <p class="tagline">Know who's shooting your game</p>
+      <p class="body">A public board of upcoming games. Photographers post the games they will cover, coaches claim their teams, and families request photos of their athletes by jersey number.</p>
+      <div class="row">
+        <a class="btn-fill" href="#board">Find a game</a>
+        <a class="btn-ghost" href="#who">How it works for you</a>
+      </div>
+    </div>
+
+    <div class="slideshow" aria-roledescription="carousel" aria-label="Photo slideshow">
+      <div class="slides" id="slides">
+        <figure class="slide active" aria-roledescription="slide" aria-label="1 of 4">
+          <div class="ph"><span>Photo 1 · Replace with game action</span></div>
+          <figcaption>Game action</figcaption>
+        </figure>
+        <figure class="slide" aria-roledescription="slide" aria-label="2 of 4">
+          <div class="ph"><span>Photo 2 · Replace with senior night</span></div>
+          <figcaption>Senior night</figcaption>
+        </figure>
+        <figure class="slide" aria-roledescription="slide" aria-label="3 of 4">
+          <div class="ph"><span>Photo 3 · Replace with team portrait</span></div>
+          <figcaption>Team portrait</figcaption>
+        </figure>
+        <figure class="slide" aria-roledescription="slide" aria-label="4 of 4">
+          <div class="ph"><span>Photo 4 · Replace with final whistle</span></div>
+          <figcaption>Final whistle</figcaption>
+        </figure>
+      </div>
+      <div class="controls">
+        <div class="dots" id="dots" role="group" aria-label="Choose slide"></div>
+        <div class="arrows">
+          <button class="btn-ghost" type="button" id="prev" aria-label="Previous photo">Prev</button>
+          <button class="btn-ghost" type="button" id="next" aria-label="Next photo">Next</button>
+        </div>
+      </div>
+      <p class="count-line" id="count" aria-live="polite">1 of 4 · Sample photos</p>
+    </div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>Search by school</span><span>Search by team</span><span>Search by date</span><span>Team photo requests</span><span>Galleries for families</span><span>Coverage wanted</span>
+    <span>Search by school</span><span>Search by team</span><span>Search by date</span><span>Team photo requests</span><span>Galleries for families</span><span>Coverage wanted</span>
+  </div>
+</div>
+
+<section id="board">
+  <div class="wrap">
+    <p class="label">Sample board · Example data</p>
+    <h2 class="heading">Upcoming games</h2>
+    <div class="cards">
+      <article class="card">
+        <div class="card-top"><h3 class="matchup">Barrington vs Lake Zurich</h3><span class="sticker s-posted">Photographer posted</span></div>
+        <div class="meta">
+          <div><span>Date</span>Sat, Dec 12 · 7:00 PM</div>
+          <div><span>Photographer</span>Northwest Photography</div>
+          <div><span>Athlete slots</span>4 of 12 booked</div>
+        </div>
+      </article>
+      <article class="card wanted">
+        <div class="card-top"><h3 class="matchup">Barrington vs Hersey</h3><span class="sticker s-wanted">Coverage wanted</span></div>
+        <div class="meta">
+          <div><span>Date</span>Mon, Dec 14 · 2:00 PM</div>
+          <div><span>Photographer</span>Open</div>
+          <div><span>Posted by</span>Coach request</div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="card-top"><h3 class="matchup">Conant vs Barrington</h3><span class="sticker s-booked">Fully booked</span></div>
+        <div class="meta">
+          <div><span>Date</span>Fri, Dec 19 · 6:30 PM</div>
+          <div><span>Photographer</span>Local photographer</div>
+          <div><span>Athlete slots</span>8 of 8 booked</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="finder">
+  <div class="wrap finder">
+    <div>
+      <p class="label">Jersey finder · Example data</p>
+      <h2 class="heading">Find your athlete's game</h2>
+      <p class="lead">Pick a game and enter a jersey number. Families see the open slots and send one request for their athlete.</p>
+    </div>
+    <div>
+      <form id="finderForm" novalidate>
+        <div class="field"><label for="fGame">Game</label>
+          <select id="fGame">
+            <option value="0">Sat, Dec 12 · Barrington vs Lake Zurich</option>
+            <option value="1">Mon, Dec 14 · Barrington vs Hersey</option>
+            <option value="2">Fri, Dec 19 · Conant vs Barrington</option>
+          </select>
+        </div>
+        <div class="field"><label for="fJersey">Jersey number (0–99)</label><input id="fJersey" inputmode="numeric" maxlength="2" placeholder="23" autocomplete="off"></div>
+        <p class="msg" id="fMsg" role="status" aria-live="polite"></p>
+        <div class="row" style="margin-top:12px"><button class="btn-fill" type="submit">Check my athlete</button></div>
+      </form>
+      <div class="result" id="fResult" aria-live="polite" style="margin-top:24px"><p>Enter a jersey number to see the open slots.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <p class="label">How it works</p>
+    <h2 class="heading">From post to gallery</h2>
+    <ol class="steps">
+      <li><p class="n">01</p><h3>Post</h3><p>A photographer posts a game with portfolio, pricing and the number of athletes they can shoot.</p></li>
+      <li><p class="n">02</p><h3>Claim &amp; share</h3><p>A coach claims the team and shares one link in the existing player or parent group chat.</p></li>
+      <li><p class="n">03</p><h3>Request</h3><p>Families open the link, look at the photographer's work and request coverage by jersey number.</p></li>
+      <li><p class="n">04</p><h3>Deliver</h3><p>The photographer gets a game-day shot list. Families receive their galleries afterward.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="who">
+  <div class="wrap">
+    <p class="label">Who it's for</p>
+    <h2 class="heading">Three groups, one board</h2>
+    <div class="aud">
+      <article>
+        <h3 class="subheading">Photographers</h3>
+        <p>Find games to cover and show families your work before they book.</p>
+        <ul>
+          <li>Post games with portfolio and pricing</li>
+          <li>Set how many athletes you can shoot</li>
+          <li>Get a game-day shot list</li>
+        </ul>
+        <a class="btn-ghost" href="#board">Post a game</a>
+      </article>
+      <article>
+        <h3 class="subheading">Coaches</h3>
+        <p>Get the team photos you want without arranging a separate shoot.</p>
+        <ul>
+          <li>Claim your team and follow its schedule</li>
+          <li>Request senior-night or team huddle photos</li>
+          <li>Share one link with your team</li>
+        </ul>
+        <a class="btn-ghost" href="#board">Claim your team</a>
+      </article>
+      <article>
+        <h3 class="subheading">Families</h3>
+        <p>Book coverage for your athlete and get the gallery after the game.</p>
+        <ul>
+          <li>See who is shooting before the game</li>
+          <li>Request coverage by jersey number</li>
+          <li>Receive your gallery afterward</li>
+        </ul>
+        <a class="btn-ghost" href="#finder">Find your game</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="shots">
+  <div class="wrap finder">
+    <div>
+      <p class="label">Game-day shot list · Example data</p>
+      <h2 class="heading">Every shot, tracked</h2>
+      <p class="lead">Photographers get the list the coach agreed to. Tick off each shot as it is captured, and the team gallery builds itself.</p>
+    </div>
+    <div class="shots" id="shotList">
+      <label class="shot"><input type="checkbox"> Team huddle</label>
+      <label class="shot"><input type="checkbox"> Senior-night ceremony</label>
+      <label class="shot"><input type="checkbox"> Player milestone</label>
+      <label class="shot"><input type="checkbox"> Starting lineup</label>
+      <label class="shot"><input type="checkbox"> Winning play</label>
+      <label class="shot"><input type="checkbox"> Final whistle</label>
+      <p class="count" id="shotCount" role="status" aria-live="polite">0 of 6 shots captured</p>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <p class="label">Features</p>
+    <h2 class="heading">Built on the group chats you already use</h2>
+    <div>
+      <div class="feat"><h3>Game board</h3><p>Anyone can search by school, team or date to see who will be there.</p></div>
+      <div class="feat"><h3>Share link</h3><p>One tap sends the game to the player or parent group chat.</p></div>
+      <div class="feat"><h3>Team photo requests</h3><p>Ask for specific shots up front. The photographer agrees before the game, and the coach gets a gallery cleared for team posts.</p></div>
+      <div class="feat"><h3>Coverage wanted</h3><p>If an important game has no photographer, post it and local photographers can respond.</p></div>
+      <div class="feat"><h3>Later</h3><p><span class="sticker s-soon">Planned</span> &nbsp;Athlete recruiting pages, coach introductions, and sponsored coverage or NIL portrait sessions.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="label">A launch example</p>
+    <h2 class="heading">One game, three groups</h2>
+    <div class="quote">
+      <p>A Barrington coach gets a notification that Northwest Photography will cover Friday's game. The coach taps "Request senior-night photos," then "Share with team."</p>
+      <p>Parents book coverage for their athletes by jersey number, and the senior ceremony is photographed without a separate shoot.</p>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap">
+    <p class="label">Get started</p>
+    <h2 class="display">Find your<br>game</h2>
+    <div class="row">
+      <a class="btn-fill" href="#board">Open the board</a>
+      <a class="btn-ghost" href="#who">Post a game</a>
+    </div>
+  </div>
+</section>
+
+<footer class="credit">
+  <span>Redesign preview · Sample data · Light green palette</span>
+  <a href="#top">Back to top</a>
+</footer>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+
+  // Slideshow
+  const slides = Array.from(document.querySelectorAll('#slides .slide'));
+  const dotsWrap = $('dots');
+  const count = $('count');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let index = 0;
+  let timer = null;
+
+  slides.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.className = 'dot';
+    b.type = 'button';
+    b.setAttribute('aria-label', `Show photo ${i + 1}`);
+    b.addEventListener('click', () => { show(i); restart(); });
+    dotsWrap.appendChild(b);
+  });
+  const dots = Array.from(dotsWrap.querySelectorAll('.dot'));
+
+  function show(i){
+    index = (i + slides.length) % slides.length;
+    slides.forEach((s, n) => {
+      s.classList.toggle('active', n === index);
+      s.setAttribute('aria-hidden', n === index ? 'false' : 'true');
+    });
+    dots.forEach((d, n) => d.setAttribute('aria-current', n === index ? 'true' : 'false'));
+    count.textContent = `${index + 1} of ${slides.length} · Sample photos`;
+  }
+  function restart(){
+    if (timer) clearInterval(timer);
+    if (!reduce) timer = setInterval(() => show(index + 1), 6000);
+  }
+  $('prev').addEventListener('click', () => { show(index - 1); restart(); });
+  $('next').addEventListener('click', () => { show(index + 1); restart(); });
+
+  const box = document.querySelector('.slideshow');
+  box.addEventListener('mouseenter', () => { if (timer) clearInterval(timer); });
+  box.addEventListener('mouseleave', restart);
+
+  show(0);
+  restart();
+
+  // Jersey finder: sample open-slot data per game.
+  const games = [
+    {name:'Barrington vs Lake Zurich', slots:12, taken:4, taken_numbers:[3,8,14,21]},
+    {name:'Barrington vs Hersey', slots:12, taken:0, taken_numbers:[]},
+    {name:'Conant vs Barrington', slots:8, taken:8, taken_numbers:[1,4,9,12,17,23,30,44]}
+  ];
+  $('finderForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const raw = $('fJersey').value.trim();
+    const msg = $('fMsg'), out = $('fResult');
+    if (!/^\d{1,2}$/.test(raw)){
+      msg.textContent = 'Enter a jersey number from 0 to 99.';
+      return;
+    }
+    msg.textContent = '';
+    const g = games[Number($('fGame').value)];
+    const num = Number(raw);
+    const open = g.slots - g.taken;
+    const booked = g.taken_numbers.includes(num);
+    const headline = booked
+      ? `#${num} already has coverage for this game.`
+      : `#${num} can be requested for this game.`;
+    const detail = open > 0
+      ? `${open} of ${g.slots} athlete slots are still open.`
+      : 'This game is fully booked.';
+    out.innerHTML = '';
+    const h = document.createElement('p'); h.style.fontWeight = '500'; h.style.textTransform = 'uppercase'; h.textContent = g.name;
+    const p1 = document.createElement('p'); p1.textContent = headline;
+    const p2 = document.createElement('p'); p2.style.color = 'var(--muted)'; p2.textContent = detail;
+    out.append(h, p1, p2);
+  });
+
+  // Shot list counter.
+  const boxes = Array.from(document.querySelectorAll('#shotList input[type=checkbox]'));
+  const shotCount = $('shotCount');
+  function updateShots(){
+    const n = boxes.filter(b => b.checked).length;
+    shotCount.textContent = `${n} of ${boxes.length} shots captured`;
+  }
+  boxes.forEach(b => b.addEventListener('change', updateShots));
+  updateShots();
+})();
+</script>
+</body>
+</html>
