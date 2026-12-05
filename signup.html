@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up · Coverage Board</title>
+<style>
+:root{--paper:#f4f5f2;--card:#fff;--ink:#15211c;--muted:#56635d;--line:#d7ddd8;--accent:#c8502a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:24px 18px}
+a{color:var(--ink)}
+h1{font-size:30px;margin:12px 0 6px}
+.sub{color:var(--muted);margin:0 0 22px}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.role{position:relative}
+.role input{position:absolute;opacity:0;pointer-events:none}
+.role label{display:block;height:100%;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;margin:0}
+.role input:checked+label{border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,80,42,.15)}
+.role input:focus-visible+label{outline:3px solid var(--accent);outline-offset:2px}
+.role strong{display:block;font-size:17px;margin-bottom:4px}
+.role span{color:var(--muted);font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+label.f{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;border-radius:6px}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:11px 18px;margin-top:16px;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.msg{font-size:14px;color:var(--muted);min-height:1.4em;margin-top:10px}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+@media(max-width:600px){.roles{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html">← Back to the game board</a>
+  <h1>Create your account</h1>
+  <p class="sub">Choose how you'll use Coverage Board. We'll email you a sign-in link, so there's no password to remember.</p>
+
+  <form id="signup" class="panel" novalidate>
+    <fieldset style="border:0;padding:0;margin:0">
+      <legend style="font-weight:600;font-size:15px;margin-bottom:10px">I am a</legend>
+      <div class="roles">
+        <div class="role"><input type="radio" id="r-photo" name="role" value="photographer"><label for="r-photo"><strong>Photographer</strong><span>Post games you'll cover and deliver galleries.</span></label></div>
+        <div class="role"><input type="radio" id="r-coach" name="role" value="coach"><label for="r-coach"><strong>Coach</strong><span>Claim your team, follow its games, and request team photos.</span></label></div>
+        <div class="role"><input type="radio" id="r-family" name="role" value="family" checked><label for="r-family"><strong>Family / client</strong><span>Request coverage for your athlete by jersey number.</span></label></div>
+      </div>
+    </fieldset>
+
+    <label class="f" for="name">Your name</label>
+    <input class="t" id="name" name="name" autocomplete="name" placeholder="First and last name">
+
+    <label class="f" for="email">Email</label>
+    <input class="t" id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+    <button type="submit" id="go">Send sign-in link</button>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </form>
+
+  <p class="note">Coaches are verified before they can claim a team. Athletes are never asked for personal details beyond a first name and jersey number.</p>
+  <p class="note">Already have an account? <a href="index.html">Sign in from the game board</a>.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  // Same project as index.html
+  var SUPABASE_URL = 'https://pkrmpjqtindewxonvqyr.supabase.co';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrcm1wanF0aW5kZXd4b252cXlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Mzg1NTAsImV4cCI6MjExMjAxNDU1MH0.4czOv2Ue37adxNUQvcLpS13RPsE-tO0yLvNhgGliJQI';
+  var PENDING_KEY = 'coverageBoardPendingSignup';
+
+  var form = document.getElementById('signup');
+  var msg = document.getElementById('msg');
+  var go = document.getElementById('go');
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  function isEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var role = (form.querySelector('input[name="role"]:checked') || {}).value;
+    var name = document.getElementById('name').value.trim();
+    var email = document.getElementById('email').value.trim();
+    if (!role) { msg.textContent = 'Choose photographer, coach, or family.'; return; }
+    if (!isEmail(email)) { msg.textContent = 'Enter a valid email address.'; return; }
+
+    go.disabled = true; msg.textContent = 'Sending your link…';
+    // Remember the role and name so index.html can create the profile after the link is used.
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify({ role: role, name: name })); } catch (err) {}
+
+    var redirect = new URL('index.html', location.href).href;
+    var res = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: redirect, shouldCreateUser: true } });
+    go.disabled = false;
+    if (res.error) { msg.textContent = res.error.message; return; }
+    msg.textContent = 'Check ' + email + ' for your sign-in link. You can close this page.';
+  });
+})();
+</script>
+</body>
+</html>

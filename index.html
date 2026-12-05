@@ -4,218 +4,289 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coverage Board</title>
-<meta name="description" content="Coverage Board connects sports photographers, coaches and families around upcoming games.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --paper: #f4f5f2;
-  --card: #ffffff;
-  --ink: #15211c;
-  --muted: #56635d;
-  --line: #d7ddd8;
-  --accent: #c8502a;
-  --accent-ink: #ffffff;
-  --display: "Newsreader", Georgia, "Times New Roman", serif;
-  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: light;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
-body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-header.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; gap: 16px; flex-wrap: wrap; }
-.brand { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.01em; }
-nav a { color: var(--ink); text-decoration: none; margin-left: 20px; font-weight: 500; font-size: 15px; }
-nav a:hover, nav a:focus-visible { text-decoration: underline; outline: none; }
-.hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; padding: 56px 0 72px; }
-.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
-h1 { font-family: var(--display); font-weight: 700; font-size: clamp(38px, 5.2vw, 58px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 20px; text-wrap: balance; }
-.lede { font-size: 19px; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
-.btn { display: inline-block; background: var(--accent); color: var(--accent-ink); padding: 13px 22px; border-radius: 6px; text-decoration: none; font-weight: 600; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
-.btn:hover { filter: brightness(0.94); }
-.btn:focus-visible, input:focus-visible, nav a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); margin-left: 10px; }
-.game-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px; box-shadow: 0 1px 0 rgba(0,0,0,0.03), 0 12px 30px -18px rgba(21,33,28,0.35); }
-.game-card .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); padding: 3px 8px; border-radius: 4px; margin-bottom: 14px; }
-.game-card h3 { font-family: var(--display); font-size: 24px; margin: 0 0 4px; line-height: 1.2; }
-.game-card .meta { color: var(--muted); font-size: 15px; margin: 0 0 16px; }
-.notice { background: #f7efe9; border-left: 3px solid var(--accent); padding: 12px 14px; font-size: 15px; border-radius: 4px; margin: 0 0 16px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { font-size: 14px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
-section { padding: 56px 0; border-top: 1px solid var(--line); }
-h2 { font-family: var(--display); font-size: clamp(28px, 3.4vw, 38px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.01em; text-wrap: balance; }
-.sub { color: var(--muted); margin: 0 0 32px; max-width: 40em; }
-.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.col { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
-.col h3 { font-size: 18px; margin: 0 0 10px; font-weight: 700; }
-.col ul { margin: 0; padding-left: 18px; color: var(--muted); }
-.col li { margin-bottom: 8px; }
-.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: s; list-style: none; padding: 0; margin: 0; }
-.steps li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; counter-increment: s; }
-.steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
-.steps strong { display: block; margin-bottom: 4px; }
-.steps span { color: var(--muted); font-size: 15px; }
-.example { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
-.example blockquote { margin: 0; padding: 22px 24px; background: var(--ink); color: #eef2ef; border-radius: 10px; font-family: var(--display); font-size: 22px; line-height: 1.4; }
-.example p { color: var(--muted); margin: 0 0 14px; }
-.shot-list { display: grid; gap: 10px; margin-top: 16px; }
-.shot { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 15px; }
-.shot button { font: inherit; font-size: 14px; background: var(--ink); color: #fff; border: 0; border-radius: 5px; padding: 7px 12px; cursor: pointer; }
-.shot button[aria-pressed="true"] { background: var(--accent); }
-.shot button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.signup { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 28px; }
-form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-input[type="text"], input[type="email"] { flex: 1 1 220px; font: inherit; padding: 12px 14px; border: 1px solid #b9c3bd; border-radius: 6px; background: #fff; color: var(--ink); }
-#status { margin-top: 12px; font-size: 15px; color: var(--muted); min-height: 1.4em; }
-footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 14px; }
-@media (max-width: 860px) { .hero, .example { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 480px) { .steps { grid-template-columns: 1fr; } .btn.ghost { margin-left: 0; margin-top: 10px; } nav a { margin-left: 14px; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+:root{--paper:#f4f5f2;--card:#fff;--ink:#15211c;--muted:#56635d;--line:#d7ddd8;--accent:#c8502a;--ok:#2f6b3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 0}
+.brand{font-size:22px;font-weight:700}
+nav button{font:inherit;font-size:14px;margin-left:6px;padding:7px 12px;border:1px solid var(--line);background:var(--card);border-radius:999px;cursor:pointer}
+nav button[aria-current="true"]{background:var(--ink);color:#fff}
+button.btn{font:inherit;font-weight:600;font-size:14px;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:9px 14px;cursor:pointer}
+button.btn.dark{background:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:14px;font-weight:600;margin:8px 0 4px}
+input,select{font:inherit;width:100%;padding:9px 11px;border:1px solid #b9c3bd;border-radius:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+.row>*{flex:1 1 160px}
+.row>button{flex:0 0 auto}
+.meta{color:var(--muted);font-size:14px;margin:2px 0 8px}
+h2{margin:18px 0 8px;font-size:24px}
+.tag{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;border:1px solid var(--accent);color:var(--accent);padding:2px 7px;border-radius:4px;margin-right:6px}
+.pill{display:inline-block;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:0 6px 6px 0}
+.msg{font-size:14px;color:var(--muted);min-height:1.4em;margin-top:6px}
+.list{list-style:none;padding:0;margin:6px 0}
+.list li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hidden{display:none}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
+  <header>
     <div class="brand">Coverage Board</div>
-    <nav aria-label="Primary">
-      <a href="#how">How it works</a>
-      <a href="#features">Features</a>
-      <a href="#signup">Join</a>
-    </nav>
+    <nav id="nav" aria-label="Sections"></nav>
   </header>
-
-  <main>
-    <div class="hero">
-      <div>
-        <p class="eyebrow">Sports photo coverage, on one board</p>
-        <h1>Know who is shooting your game before tip-off.</h1>
-        <p class="lede">Photographers post the games they plan to cover. Coaches claim their teams. Families request photos of their athlete by jersey number and get the gallery afterward.</p>
-        <a class="btn" href="#signup">Get early access</a>
-        <a class="btn ghost" href="#how">See how it works</a>
-      </div>
-      <aside class="game-card" aria-label="Example game listing">
-        <span class="tag">Coverage posted</span>
-        <h3>Barrington vs. Fremd</h3>
-        <p class="meta">Friday, 7:00 PM · Barrington High School</p>
-        <div class="notice">Northwest Photography will cover this game. 8 athletes available for requests.</div>
-        <div class="chips">
-          <span class="chip">Varsity</span>
-          <span class="chip">Senior night</span>
-          <span class="chip">Jerseys 4, 12, 23</span>
-        </div>
-      </aside>
-    </div>
-
-    <section id="how">
-      <h2>How a game gets covered</h2>
-      <p class="sub">One board connects the people who already talk about the game: photographers, coaches and families.</p>
-      <ol class="steps">
-        <li><strong>Photographer posts</strong><span>Games they plan to cover, with portfolio, pricing and athlete capacity.</span></li>
-        <li><strong>Coach gets notified</strong><span>A claimed team hears when its game is posted.</span></li>
-        <li><strong>Link goes to the group chat</strong><span>One tap shares the game with the player or parent chat.</span></li>
-        <li><strong>Families request coverage</strong><span>Parents book by jersey number and receive their gallery afterward.</span></li>
-      </ol>
-    </section>
-
-    <section id="features">
-      <h2>Built for all three groups</h2>
-      <p class="sub">The first version focuses on the game board and the shared link. Everything else builds on that.</p>
-      <div class="cols">
-        <article class="col">
-          <h3>For photographers</h3>
-          <ul>
-            <li>Post upcoming games with portfolio and pricing</li>
-            <li>Get a game-day shot list</li>
-            <li>Deliver galleries to families</li>
-          </ul>
-        </article>
-        <article class="col">
-          <h3>For coaches</h3>
-          <ul>
-            <li>Claim the team and follow its schedule</li>
-            <li>Request team photos like senior night or a huddle</li>
-            <li>Post "coverage wanted" for games no one has claimed</li>
-          </ul>
-        </article>
-        <article class="col">
-          <h3>For families</h3>
-          <ul>
-            <li>See the photographer's work before booking</li>
-            <li>Request coverage by jersey number</li>
-            <li>Find the gallery in one place after the game</li>
-          </ul>
-        </article>
-      </div>
-    </section>
-
-    <section>
-      <h2>A senior night, start to finish</h2>
-      <div class="example">
-        <div>
-          <p>A Barrington coach gets a notification that Northwest Photography will be at Friday's game. They tap a request for senior-night photos, then share it with the team.</p>
-          <p>Parents book coverage for their athletes. The coach gets the ceremony photographed without arranging a separate shoot.</p>
-          <div class="shot-list" role="group" aria-label="Choose a shot request">
-            <div class="shot"><span>Senior-night ceremony</span><button type="button" aria-pressed="false" data-shot>Request</button></div>
-            <div class="shot"><span>Team huddle</span><button type="button" aria-pressed="false" data-shot>Request</button></div>
-            <div class="shot"><span>Player milestone</span><button type="button" aria-pressed="false" data-shot>Request</button></div>
-          </div>
-        </div>
-        <blockquote>"The coach gets the senior ceremony photographed without coordinating a separate shoot."</blockquote>
-      </div>
-    </section>
-
-    <section id="signup">
-      <h2>Get early access</h2>
-      <p class="sub">Tell us your role and we will send one email when the board opens in your area.</p>
-      <div class="signup">
-        <!-- To collect sign-ups, paste your form endpoint (Google Form, Tally, Formspree, etc.) below. -->
-        <form id="join" action="" method="post">
-          <input type="text" id="name" name="name" placeholder="Your name" aria-label="Your name" autocomplete="name">
-          <input type="email" id="email" name="email" placeholder="Email address" aria-label="Email address" autocomplete="email" required>
-          <button class="btn" type="submit">Join the list</button>
-        </form>
-        <div id="status" role="status" aria-live="polite"></div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <p>Coverage Board is a prototype from Northwest Photography, Barrington, Illinois.</p>
-  </footer>
+  <div id="app"><p class="meta">Loading…</p></div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-  // Endpoint for sign-ups. Set this to your form service URL (for example a Formspree or Tally endpoint). Leave empty to show a message only.
-  var SIGNUP_ENDPOINT = "";
+(function () {
+  // ===== Paste your Supabase values here (see SETUP.md, step 6) =====
+  var SUPABASE_URL = 'https://pkrmpjqtindewxonvqyr.supabase.co';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrcm1wanF0aW5kZXd4b252cXlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Mzg1NTAsImV4cCI6MjExMjAxNDU1MH0.4czOv2Ue37adxNUQvcLpS13RPsE-tO0yLvNhgGliJQI';
+  // ==================================================================
 
-  document.querySelectorAll('[data-shot]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var on = btn.getAttribute('aria-pressed') !== 'true';
-      btn.setAttribute('aria-pressed', String(on));
-      btn.textContent = on ? 'Requested' : 'Request';
+  var app = document.getElementById('app');
+  var nav = document.getElementById('nav');
+  var view = 'board';
+  var profile = null;
+  var sb = null;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(c) { return '$' + (c / 100).toFixed(0); }
+  function dateLabel(d, t) {
+    var dt = new Date(d + 'T' + (t || '12:00') + ':00');
+    return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + (t ? ' · ' + t.slice(0, 5) : '');
+  }
+  function fail(msg) { alert(msg); }
+
+  if (!window.supabase || SUPABASE_URL.indexOf('YOUR-') === 0) {
+    app.innerHTML = '<div class="panel"><strong>Setup needed.</strong><p class="meta">Add your Supabase URL and anon key at the top of this script (see SETUP.md).</p></div>';
+    return;
+  }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // ===== Auth and profile =====
+  async function init() {
+    var s = await sb.auth.getSession();
+    if (s.data.session) { await loadProfile(); await createPendingProfile(); }
+    sb.auth.onAuthStateChange(function (_e, session) {
+      if (session) loadProfile().then(render); else { profile = null; render(); }
     });
+    render();
+  }
+  // Creates the profile chosen on signup.html, once, after the sign-in link is used.
+  async function createPendingProfile() {
+    if (profile) { try { localStorage.removeItem('coverageBoardPendingSignup'); } catch (e) {} return; }
+    var raw = null;
+    try { raw = localStorage.getItem('coverageBoardPendingSignup'); } catch (e) {}
+    if (!raw) return;
+    var pending = JSON.parse(raw);
+    var u = (await sb.auth.getUser()).data.user;
+    var ins = await sb.from('profiles').insert({ id: u.id, role: pending.role, display_name: pending.name || null });
+    if (!ins.error) { try { localStorage.removeItem('coverageBoardPendingSignup'); } catch (e) {} await loadProfile(); }
+  }
+  async function loadProfile() {
+    var u = (await sb.auth.getUser()).data.user;
+    var r = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+    profile = r.data;
+  }
+
+  function renderNav() {
+    var items = [['board', 'Game board']];
+    if (profile) {
+      if (profile.role === 'photographer') items.push(['post', 'Post a game'], ['shots', 'My shot list']);
+      if (profile.role === 'coach') items.push(['coach', 'Coach']);
+      items.push(['account', 'Account']);
+    }
+    items.push(['signup', 'Create account']);
+    nav.innerHTML = items.map(function (i) {
+      return '<button data-v="' + i[0] + '" aria-current="' + (view === i[0]) + '">' + i[1] + '</button>';
+    }).join('') + (profile ? '' : '<button data-v="signin">Sign in</button>');
+  }
+  nav.addEventListener('click', function (e) {
+    var v = e.target.getAttribute('data-v'); if (!v) return;
+    if (v === 'signup') { location.href = 'signup.html'; return; }
+    view = v; render();
   });
 
-  var form = document.getElementById('join');
-  var status = document.getElementById('status');
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var email = document.getElementById('email').value.trim();
-    if (!email) { status.textContent = 'Enter an email address to join the list.'; return; }
-    if (!SIGNUP_ENDPOINT) { status.textContent = 'Sign-ups are not connected yet, so nothing was saved.'; return; }
-    status.textContent = 'Sending...';
-    fetch(SIGNUP_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Accept': 'application/json' },
-      body: new FormData(form)
-    }).then(function (r) {
-      status.textContent = r.ok ? 'Thanks. You are on the list.' : 'Something went wrong. Please try again.';
-      if (r.ok) form.reset();
-    }).catch(function () {
-      status.textContent = 'Something went wrong. Please try again.';
-    });
+  function signInView() {
+    return '<div class="panel"><h2>Sign in</h2><p class="meta">We will email you a sign-in link. No password needed.</p>' +
+      '<div class="row"><div><label for="em">Email</label><input id="em" type="email" autocomplete="email"></div>' +
+      '<button class="btn" id="send-link">Send link</button></div><div class="msg" id="si-msg" role="status"></div></div>';
+  }
+  function roleView() {
+    return '<div class="panel"><h2>Choose your role</h2><p class="meta">You can use Coverage Board as a photographer, coach, or family member.</p>' +
+      '<div class="row"><div><label for="role">I am a</label><select id="role">' +
+      '<option value="family">Family</option><option value="coach">Coach</option><option value="photographer">Photographer</option></select></div>' +
+      '<div><label for="dn">Display name</label><input id="dn" placeholder="Your name"></div>' +
+      '<button class="btn" id="save-role">Continue</button></div></div>';
+  }
+  function accountView() {
+    return '<div class="panel"><h2>Account</h2><p class="meta">Signed in as a ' + esc(profile.role) + '.</p>' +
+      '<button class="btn dark" id="signout">Sign out</button></div>';
+  }
+
+  // ===== Board =====
+  async function boardView() {
+    var r = await sb.from('game_board').select('*').order('game_date').order('game_time');
+    if (r.error) return '<p class="meta">Could not load games: ' + esc(r.error.message) + '</p>';
+    var games = r.data || [];
+    if (!games.length) return '<div class="panel">No games yet. Photographers can post the first one.</div>';
+    return games.map(function (g) {
+      var left = Math.max(0, g.capacity - g.requests_count);
+      var head = (g.wanted ? '<span class="tag">Coverage wanted</span>' : '') + '<h3 style="margin:6px 0 2px">' + esc(g.school) + ' · ' + esc(g.team) + '</h3>';
+      var body = '<p class="meta">' + esc(dateLabel(g.game_date, g.game_time)) + ' · ' + esc(g.location) + '</p>';
+      if (!g.wanted) body += '<span class="pill">' + money(g.price_cents) + ' per family</span><span class="pill">' + left + ' of ' + g.capacity + ' spots left</span>';
+      var action = '';
+      if (profile && profile.role === 'family' && !g.wanted && left > 0) {
+        action = '<div class="row"><div><label for="j-' + g.id + '">Jersey #</label><input id="j-' + g.id + '" inputmode="numeric"></div>' +
+          '<div><label for="a-' + g.id + '">Athlete first name</label><input id="a-' + g.id + '"></div>' +
+          '<button class="btn" data-request="' + g.id + '">Request coverage</button></div>';
+      }
+      if (profile && profile.role === 'coach') {
+        action = '<div class="row"><button class="btn dark" data-claim="' + esc(g.school) + '|' + esc(g.team) + '">Claim this team</button></div>';
+      }
+      return '<div class="panel">' + head + body + action + '<div class="msg" data-msg="' + g.id + '" role="status"></div></div>';
+    }).join('');
+  }
+
+  // ===== Photographer: post a game =====
+  function postView() {
+    return '<div class="panel"><h2>Post a game</h2><div class="grid">' +
+      '<div><label for="p-s">School</label><input id="p-s"></div><div><label for="p-t">Team</label><input id="p-t"></div>' +
+      '<div><label for="p-d">Date</label><input id="p-d" type="date"></div><div><label for="p-tm">Start time</label><input id="p-tm" type="time"></div>' +
+      '<div><label for="p-l">Location</label><input id="p-l"></div><div><label for="p-p">Price per family (USD)</label><input id="p-p" type="number" min="0" value="50"></div>' +
+      '<div><label for="p-c">Athletes you can shoot</label><input id="p-c" type="number" min="1" value="8"></div>' +
+      '<div><label for="p-u">Portfolio link</label><input id="p-u" type="url"></div></div>' +
+      '<div class="row"><button class="btn" id="post-game">Post game</button></div><div class="msg" id="post-msg" role="status"></div></div>';
+  }
+
+  // ===== Photographer: shot list =====
+  async function shotsView() {
+    var r = await sb.from('games').select('id,school,team,game_date,game_time,location').eq('photographer_id', profile.id).order('game_date');
+    var games = r.data || [];
+    if (!games.length) return '<div class="panel">Post a game to build your shot list.</div>';
+    var out = '';
+    for (var i = 0; i < games.length; i++) {
+      var g = games[i];
+      var reqs = await sb.from('requests').select('id,jersey,athlete_first_name,done').eq('game_id', g.id);
+      var shots = await sb.from('team_shots').select('id,label,done').eq('game_id', g.id);
+      out += '<div class="panel"><strong>' + esc(g.school) + ' · ' + esc(g.team) + '</strong><p class="meta">' + esc(dateLabel(g.game_date, g.game_time)) + '</p>' +
+        '<ul class="list">' + (reqs.data || []).map(function (q) {
+          return '<li><span>#' + esc(q.jersey) + ' · ' + esc(q.athlete_first_name) + '</span><button class="btn dark" data-done="req|' + q.id + '|' + (q.done ? 0 : 1) + '">' + (q.done ? 'Shot ✓' : 'Mark shot') + '</button></li>';
+        }).join('') + '</ul>' +
+        (shots.data && shots.data.length ? '<strong>Team shots</strong><ul class="list">' + shots.data.map(function (s) {
+          return '<li><span>' + esc(s.label) + '</span><button class="btn dark" data-done="shot|' + s.id + '|' + (s.done ? 0 : 1) + '">' + (s.done ? 'Shot ✓' : 'Mark shot') + '</button></li>';
+        }).join('') + '</ul>' : '') + '</div>';
+    }
+    return out;
+  }
+
+  // ===== Coach =====
+  async function coachView() {
+    var r = await sb.from('claims').select('school,team').eq('user_id', profile.id);
+    var claims = r.data || [];
+    if (!claims.length) return '<div class="panel">Claim a team on the game board to see its games here.</div>';
+    var out = '';
+    for (var i = 0; i < claims.length; i++) {
+      var c = claims[i];
+      var gs = await sb.from('games').select('id,game_date,game_time,location').eq('school', c.school).eq('team', c.team);
+      (gs.data || []).forEach(function (g) {
+        out += '<div class="panel"><strong>' + esc(c.school) + ' · ' + esc(c.team) + '</strong><p class="meta">' + esc(dateLabel(g.game_date, g.game_time)) + ' · ' + esc(g.location) + '</p>' +
+          '<div class="row"><select id="sh-' + g.id + '"><option value="">Request a team shot…</option>' +
+          '<option>Senior-night ceremony</option><option>Team huddle</option><option>Player milestone</option></select>' +
+          '<button class="btn dark" data-addshot="' + g.id + '">Add shot</button></div><div class="msg" data-msg="' + g.id + '" role="status"></div></div>';
+      });
+    }
+    return out || '<div class="panel">No games for your teams yet.</div>';
+  }
+
+  // ===== Render =====
+  async function render() {
+    renderNav();
+    var html;
+    if (view === 'signin' || (!profile && view !== 'board')) html = signInView();
+    else if (profile === null && view === 'board') html = await boardView();
+    else if (view === 'board') html = await boardView();
+    else if (view === 'post') html = postView();
+    else if (view === 'shots') html = await shotsView();
+    else if (view === 'coach') html = await coachView();
+    else if (view === 'account') html = accountView();
+    if (view === 'signin' || view === 'account' || view === 'post') { /* static */ }
+    app.innerHTML = html;
+    if (view === 'board' && !profile) {
+      app.innerHTML = html + '<div class="panel"><strong>Sign in to request coverage or claim a team.</strong> <button class="btn" data-v="signin">Sign in</button></div>';
+    }
+    if (profile === null && (await sb.auth.getSession()).data.session) app.innerHTML = roleView();
+  }
+
+  // ===== Events =====
+  document.addEventListener('click', async function (e) {
+    var t = e.target;
+    if (t.id === 'send-link') {
+      var em = document.getElementById('em').value.trim();
+      var m = document.getElementById('si-msg');
+      var r = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.href.split('#')[0] } });
+      m.textContent = r.error ? r.error.message : 'Check your email for the sign-in link.';
+    }
+    if (t.id === 'save-role') {
+      var u = (await sb.auth.getUser()).data.user;
+      var role = document.getElementById('role').value, dn = document.getElementById('dn').value.trim();
+      var ins = await sb.from('profiles').insert({ id: u.id, role: role, display_name: dn || null });
+      if (ins.error) return fail(ins.error.message);
+      await loadProfile(); view = 'board'; render();
+    }
+    if (t.id === 'signout') { await sb.auth.signOut(); view = 'board'; }
+    if (t.id === 'post-game') {
+      var g = { photographer_id: profile.id, school: v('p-s'), team: v('p-t'), game_date: v('p-d'), game_time: v('p-tm') || null,
+        location: v('p-l'), price_cents: Math.round(Number(v('p-p')) * 100), capacity: Number(v('p-c')), portfolio_url: v('p-u') || null };
+      var pr = await sb.from('games').insert(g);
+      document.getElementById('post-msg').textContent = pr.error ? pr.error.message : 'Game posted to the board.';
+    }
+    if (t.hasAttribute('data-request')) {
+      var id = t.getAttribute('data-request');
+      var jersey = document.getElementById('j-' + id).value.trim(), first = document.getElementById('a-' + id).value.trim();
+      var msg = document.querySelector('[data-msg="' + id + '"]');
+      if (!jersey || !first) { msg.textContent = 'Enter a jersey number and first name.'; return; }
+      var rq = await sb.from('requests').insert({ game_id: id, family_id: profile.id, jersey: jersey, athlete_first_name: first });
+      msg.textContent = rq.error ? rq.error.message : 'Request sent for #' + jersey + '.';
+      if (!rq.error) render();
+    }
+    if (t.hasAttribute('data-claim')) {
+      var parts = t.getAttribute('data-claim').split('|');
+      var cl = await sb.from('claims').insert({ user_id: profile.id, school: parts[0], team: parts[1] });
+      if (cl.error && cl.error.code !== '23505') return fail(cl.error.message);
+      t.textContent = 'Claimed';
+    }
+    if (t.hasAttribute('data-addshot')) {
+      var gid = t.getAttribute('data-addshot'), label = document.getElementById('sh-' + gid).value;
+      var m2 = document.querySelector('[data-msg="' + gid + '"]');
+      if (!label) { m2.textContent = 'Pick a shot first.'; return; }
+      var sh = await sb.from('team_shots').insert({ game_id: gid, label: label });
+      m2.textContent = sh.error ? sh.error.message : 'Shot requested: ' + label + '.';
+    }
+    if (t.hasAttribute('data-done')) {
+      var p = t.getAttribute('data-done').split('|');
+      var table = p[0] === 'req' ? 'requests' : 'team_shots';
+      await sb.from(table).update({ done: p[2] === '1' }).eq('id', p[1]);
+      render();
+    }
+    var nv = t.getAttribute && t.getAttribute('data-v');
+    if (nv === 'signup') { location.href = 'signup.html'; return; }
+    if (nv) { view = nv; render(); }
   });
+
+  function v(id) { return document.getElementById(id).value.trim(); }
+
+  sb.auth.onAuthStateChange(function () {});
+  init();
+})();
 </script>
 </body>
 </html>
