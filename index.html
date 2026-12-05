@@ -585,7 +585,8 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     var t = new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     return '<div style="display:flex;justify-content:' + (mine ? 'flex-end' : 'flex-start') + ';margin:6px 0">' +
       '<div style="max-width:70%;padding:10px 14px;border-radius:14px;background:' + (mine ? 'var(--ink)' : '#fff') + ';color:' + (mine ? '#fff' : 'var(--ink)') + ';border:1px solid var(--line);white-space:pre-wrap">' + esc(m.body) +
-      '<div style="font-size:11px;opacity:.7;margin-top:4px">' + esc(t) + '</div></div></div>';
+      '<div style="font-size:11px;opacity:.7;margin-top:4px">' + esc(t) +
+      (mine ? '' : ' · <a href="#" data-action="report" data-kind="message" data-id="' + esc(m.id) + '" style="color:inherit">Report</a>') + '</div></div></div>';
   }
   async function loadThread() {
     var me = session.user.id;
@@ -677,7 +678,9 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     }
     var msgPoster = (profile && isApproved() && g.photographer_id && g.photographer_id !== session.user.id) ?
       '<div class="box"><button class="btn ghost sm" data-action="open-thread" data-id="' + esc(g.photographer_id) + '" data-name="' + esc(g.poster_name || 'Poster') + '" style="align-self:flex-start">Message poster</button></div>' : '';
-    actions = actions + msgPoster;
+    var reportBtn = (profile && isApproved() && !g.wanted && g.photographer_id !== session.user.id) ?
+      '<div class="box"><button class="btn ghost sm" data-action="report" data-kind="game" data-id="' + g.id + '" style="align-self:flex-start">Report this post</button></div>' : '';
+    actions = actions + msgPoster + reportBtn;
     return '<article class="game">' + postedByBanner(g) +
       '<div class="game-top">' + roleChip(g) + (g.wanted ? '' : '<span class="chip">' + esc(g.team) + '</span>') + '</div>' +
       '<div><h3>' + esc(g.school) + '</h3><p class="meta" style="margin-top:2px">' + esc(g.team) + '</p></div>' +
@@ -858,10 +861,22 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
         '<button class="btn ghost sm" data-action="dismiss-held" data-id="' + h.id + '">Dismiss</button></div>' +
         '<p class="msg" data-msg="held-' + h.id + '" role="status"></p></div>';
     }).join('') : '<div class="empty"><strong>Nothing held</strong>Messages, game posts, and bios with blocked words appear here for review.</div>';
-    var waiting = (pend.data || []).map(card).join('') || '<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
+    var repRes = await sb.rpc('admin_list_reports');
+    var repList = repRes.error ? [] : (repRes.data || []);
+    var repHtml = repList.length ? repList.map(function (r) {
+      var isGame = r.kind === 'game';
+      return '<div class="panel"><div class="game-top"><strong>' + (isGame ? 'Game post' : 'Message') + ' reported by ' + esc(r.reporter_name) + '</strong><span class="chip warn">Reported</span></div>' +
+        (r.reason ? '<p class="meta" style="margin:8px 0">Reason: ' + esc(r.reason) + '</p>' : '') +
+        '<p class="meta" style="white-space:pre-wrap;margin:8px 0">' + esc(r.content || '') + '</p>' +
+        '<div class="row">' + (isGame ? '<button class="btn dark sm" data-action="remove-game" data-id="' + r.id + '">Remove game</button>' : '') +
+        '<button class="btn ghost sm" data-action="dismiss-report" data-id="' + r.id + '">Dismiss</button></div>' +
+        '<p class="msg" data-msg="rep-' + r.id + '" role="status"></p></div>';
+    }).join('') : '<div class="empty"><strong>No reports</strong>Reports from members appear here.</div>';
+    var waiting = (pend.data || []).map(card).join('') ||'<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
     var decided = (done.data || []).map(card).join('') || '<div class="empty"><strong>No approved or rejected accounts yet</strong></div>';
     return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Admin</p><h2>Approvals</h2><p class="sub">Approve or reject photographers and coaches. Change any decision at any time below.</p></div></div>' +
-      '<h3 style="font:600 20px var(--display);margin:8px 0 12px">Held for review</h3>' + heldHtml +
+      '<h3 style="font:600 20px var(--display);margin:8px 0 12px">Reported</h3>' + repHtml +
+      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Held for review</h3>' + heldHtml +
       '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Waiting for review</h3>' + waiting +
       '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Approved and rejected</h3>' + decided + '</div>';
   }
@@ -1187,8 +1202,30 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
       if (hr.error) { setMsg('held-' + hid, hr.error.message, 'err'); return; }
       view = 'approvals'; render(); return;
     }
+    if (action === 'report') {
+      e.preventDefault();
+      var rk = btn.getAttribute('data-kind');
+      var rid = btn.getAttribute('data-id');
+      var why = window.prompt(rk === 'game' ? 'Why are you reporting this game post? (optional)' : 'Why are you reporting this message? (optional)', '');
+      if (why === null) return;
+      var rr = await sb.rpc('report_content', { p_kind: rk, p_target: rid, p_reason: why });
+      if (rr.error) { alert(rr.error.message); return; }
+      btn.textContent = 'Reported';
+      btn.disabled = true;
+      return;
+    }
+    if (action === 'remove-game' || action === 'dismiss-report') {
+      var rep = btn.getAttribute('data-id');
+      btn.disabled = true;
+      var rres = action === 'remove-game'
+        ? await sb.rpc('admin_remove_game', { p_report: rep })
+        : await sb.rpc('admin_dismiss_report', { p_id: rep });
+      btn.disabled = false;
+      if (rres.error) { setMsg('rep-' + rep, rres.error.message, 'err'); return; }
+      view = 'approvals'; render(); return;
+    }
     if (action === 'approve') {
-      var up = await sb.from('profiles').update({ status: btn.getAttribute('data-value') }).eq('id', btn.getAttribute('data-id'));
+      var up =await sb.from('profiles').update({ status: btn.getAttribute('data-value') }).eq('id', btn.getAttribute('data-id'));
       if (up.error) { setMsg(btn.getAttribute('data-id'), up.error.message, 'err'); return; }
       render(); return;
     }
