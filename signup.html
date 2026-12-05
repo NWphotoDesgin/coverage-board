@@ -60,6 +60,9 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
     <label class="f" for="password">Password</label>
     <input class="t" id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
 
+    <label class="f" for="password2">Type your password again</label>
+    <input class="t" id="password2" name="password2" type="password" autocomplete="new-password" placeholder="Same password" minlength="8" required>
+
     <div id="f-photo" class="extra hidden">
       <p class="note" style="margin:16px 0 0">Photographers are reviewed before posting games.</p>
       <label class="f" for="portfolio">Portfolio link</label>
@@ -116,7 +119,9 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
     var role = (form.querySelector('input[name="role"]:checked') || {}).value;
     var missing = [];
     if (!isEmail(val('email'))) missing.push('email');
-    if (document.getElementById('password').value.length < 8) missing.push('password');
+    var pw = document.getElementById('password').value;
+    if (pw.length < 8) missing.push('password');
+    else if (pw !== document.getElementById('password2').value) missing.push('matching passwords');
     if (role === 'photographer') {
       if (!val('portfolio')) missing.push('portfolio link');
       if (!val('bio')) missing.push('bio');
@@ -146,6 +151,7 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
     if (!isEmail(email)) { msg.textContent = 'Enter a valid email address.'; return; }
     var password = document.getElementById('password').value;
     if (password.length < 8) { msg.textContent = 'Use a password of at least 8 characters.'; return; }
+    if (password !== document.getElementById('password2').value) { msg.textContent = 'The two passwords do not match. Type the same password in both boxes.'; return; }
 
     go.disabled = true; msg.textContent = 'Creating your account…';
     // Remember the role and name so index.html can create the profile after the email is confirmed.
