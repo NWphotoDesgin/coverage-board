@@ -157,7 +157,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     <input class="t" id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
 
     <label class="f" for="password2">Type your password again</label>
-    <input class="t" id="password2" name="password2" type="password" autocomplete="new-password" placeholder="e.g. Type the same password again" minlength="8" required>
+    <input class="t" id="password2" name="password2" type="password" autocomplete="new-password" placeholder="Type the same password again" minlength="8" required>
 
     <div id="f-photo" class="extra hidden">
       <p class="note" style="margin:16px 0 0">Photographers are reviewed before posting games.</p>
@@ -200,7 +200,9 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
   var go = document.getElementById('go');
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  function isEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
+  function isEmail(s) { return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(s); }
+  // Common mistyped email providers, so people catch them before the confirmation email goes nowhere.
+  var EMAIL_TYPOS = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gnail.com': 'gmail.com', 'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'outlok.com': 'outlook.com', 'iclould.com': 'icloud.com' };
 
   function showExtras() {
     var role = (form.querySelector('input[name="role"]:checked') || {}).value;
@@ -241,7 +243,9 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     var name = document.getElementById('name').value.trim();
     var email = document.getElementById('email').value.trim();
     if (!role) { msg.textContent = 'Choose photographer, coach, or family.'; return; }
-    if (!isEmail(email)) { msg.textContent = 'Enter a valid email address.'; return; }
+    if (!isEmail(email)) { msg.textContent = 'Enter a valid email address, such as name@example.com.'; return; }
+    var emailDomain = email.split('@')[1].toLowerCase();
+    if (EMAIL_TYPOS[emailDomain]) { msg.textContent = 'Did you mean ' + email.split('@')[0] + '@' + EMAIL_TYPOS[emailDomain] + '?'; return; }
     var username = document.getElementById('username').value.trim().toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(username)) { msg.textContent = 'Choose a username of 3 to 20 letters, numbers, or underscores.'; return; }
     var password = document.getElementById('password').value;

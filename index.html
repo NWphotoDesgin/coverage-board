@@ -365,6 +365,16 @@ body.signed-in .band{display:none}
     var dt = new Date(d + 'T' + (t ? String(t).slice(0, 5) : '12:00') + ':00');
     return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + (t ? ' · ' + dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
   }
+  function todayISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dateProblem(s) {
+    if (!s) return 'Pick a date.';
+    if (s < todayISO()) return 'That date has already passed. Pick today or a later date.';
+    var max = new Date(); max.setFullYear(max.getFullYear() + 2);
+    var m = max.getFullYear() + '-' + String(max.getMonth() + 1).padStart(2, '0') + '-' + String(max.getDate()).padStart(2, '0');
+    return s > m ? 'Pick a date within the next two years.' : '';
+  }
+  function capProblem(s) { var n = Number(s); return (/^\d+$/.test(String(s)) && n >= 1 && n <= 50) ? '' : 'Athletes must be a whole number from 1 to 50.'; }
+  function priceProblem(s) { if (s === '' || s === null || s === undefined) return ''; var n = Number(s); return (isFinite(n) && n >= 0 && n <= 5000) ? '' : 'Prices must be between $0 and $5,000.'; }
   function isWebUrl(x) { if (!x) return true; try { var u = new URL(x); return (u.protocol === 'https:' || u.protocol === 'http:') && /\.[a-z]{2,}$/i.test(u.hostname); } catch (e) { return false; } }
   function isApproved() { return !!profile && profile.status === 'approved'; }
   function v(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
@@ -777,7 +787,7 @@ body.signed-in .band{display:none}
       actions = '<div class="box"><button class="btn" data-action="book-team" data-id="' + g.id + '">Book the full team</button></div>';
     } else if (profile && profile.role === 'family' && !g.wanted && left > 0) {
       actions = '<div class="box"><label for="j-' + g.id + '">Request coverage</label>' +
-        '<div class="row"><input class="t" id="j-' + g.id + '" inputmode="numeric" placeholder="e.g. 23" aria-label="Jersey number">' +
+        '<div class="row"><input class="t" id="j-' + g.id + '" inputmode="numeric" maxlength="2" placeholder="e.g. 23" aria-label="Jersey number">' +
         '<input class="t" id="a-' + g.id + '" placeholder="e.g. Maya" aria-label="Athlete first name">' +
         '<button class="btn" data-action="request" data-id="' + g.id + '">Request</button></div></div>';
     } else if (profile && profile.role === 'family' && !g.wanted && left === 0) {
@@ -1400,8 +1410,8 @@ body.signed-in .band{display:none}
       var id = btn.getAttribute('data-id');
       var jersey = v('j-' + id), first = v('a-' + id);
       if (!jersey || !first) { setMsg('g-' + id, 'Enter a jersey number and first name.', 'err'); return; }
-      if (!/^\d{1,3}$/.test(jersey)) { setMsg('g-' + id, 'A jersey number is 1 to 3 digits.', 'err'); return; }
-      if (!/^[A-Za-z][A-Za-z' -]{0,39}$/.test(first)) { setMsg('g-' + id, 'Enter the athlete’s first name using letters only.', 'err'); return; }
+      if (!/^(0|[1-9]\d?)$/.test(jersey)) { setMsg('g-' + id, 'A jersey number is 0 to 99.', 'err'); return; }
+      if (!/^[A-Za-z][A-Za-z' -]{0,39}$/.test(first)) { setMsg('g-' + id, 'Use letters, spaces, hyphens, or apostrophes for the first name.', 'err'); return; }
       btn.disabled = true;
       var rq = await sb.from('requests').insert({ game_id: id, family_id: profile.id, jersey: jersey, athlete_first_name: first });
       btn.disabled = false;
@@ -1445,6 +1455,8 @@ body.signed-in .band{display:none}
       var cn = document.getElementById('cp-name').value.trim();
       var cpr = document.getElementById('cp-price').value;
       if (!cn) { setMsg('cp-msg', 'Give the package a name.', 'err'); return; }
+      var cpProb = priceProblem(cpr);
+      if (cpProb) { setMsg('cp-msg', cpProb, 'err'); return; }
       btn.disabled = true;
       var ci = await sb.from('custom_packages').insert({ photographer_id: profile.id, name: cn, description: document.getElementById('cp-desc').value.trim() || null, price_cents: cpr === '' ? 0 : Math.round(Number(cpr) * 100), enabled: true });
       btn.disabled = false;
@@ -1458,7 +1470,9 @@ body.signed-in .band{display:none}
       render(); return;
     }
     if (action === 'save-packages') {
-      var rowsToSave = [];
+      var rowsToSave = [], badPrice = '';
+      document.querySelectorAll('[data-pkg-row] input[type=number]').forEach(function (el) { if (!badPrice) badPrice = priceProblem(el.value); });
+      if (badPrice) { setMsg('pkg-msg', badPrice, 'err'); return; }
       document.querySelectorAll('[data-pkg-row]').forEach(function (el) {
         var raw = el.querySelector('input[type=number]').value;
         rowsToSave.push({ photographer_id: profile.id, package_id: el.getAttribute('data-pkg-row'), enabled: el.querySelector('input[type=checkbox]').checked, price_cents: raw === '' ? 0 : Math.round(Number(raw) * 100) });
@@ -1556,6 +1570,8 @@ body.signed-in .band{display:none}
   document.addEventListener('submit', async function (e) {
     if (e.target.id === 'post-form') {
       e.preventDefault();
+      var pProb = dateProblem(v('p-d')) || capProblem(v('p-c')) || (v('p-u') && !isWebUrl(v('p-u')) ? 'Enter a full web address for the game page, starting with https://' : '');
+      if (pProb) { var pm0 = document.getElementById('post-msg'); pm0.textContent = pProb; pm0.className = 'msg err'; return; }
       var picked = [];
       document.querySelectorAll('input[name="pkg"]:checked').forEach(function (c) {
         picked.push({ id: c.value, name: c.getAttribute('data-name'), description: c.getAttribute('data-desc') || null, price_cents: Number(c.getAttribute('data-price')) || 0 });
@@ -1572,6 +1588,8 @@ body.signed-in .band{display:none}
     }
     if (e.target.id === 'wanted-form') {
       e.preventDefault();
+      var wProb = dateProblem(v('w-d')) || capProblem(v('w-c'));
+      if (wProb) { var wm0 = document.getElementById('wanted-msg'); wm0.textContent = wProb; wm0.className = 'msg err'; return; }
       var wr = await sb.from('games').insert({
         photographer_id: profile.id, school: v('w-s'), team: v('w-t'), game_date: v('w-d'), game_time: v('w-tm') || null,
         location: v('w-l'), price_cents: 0, capacity: Number(v('w-c')), wanted: true
