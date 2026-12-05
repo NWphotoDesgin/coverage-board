@@ -332,6 +332,8 @@ body.signed-in .who{display:block}
     if (profile) {
       if (profile.role === 'photographer') items.push(['post', 'Post a game'], ['packages', 'My packages'], ['shots', 'Shot list']);
       if (profile.role === 'coach') items.push(['coach', 'My teams']);
+      if (profile.role === 'photographer') items.push(['profile', 'My profile']);
+      if (profile.role === 'family') items.push(['find', 'Find photographers']);
       if (profile.role === 'coach' || profile.role === 'family') items.push(['wanted', 'Request coverage']);
       if (profile.status === 'approved') items.push(['messages', 'Messages']);
       items.push(['account', 'Account']);
@@ -797,6 +799,42 @@ body.signed-in .who{display:block}
       '<div class="account-row"><button class="btn dark" data-action="signout">Sign out</button></div></div></div>';
   }
 
+  // ===== Public profile (photographers) =====
+  function profileView() {
+    var f = function (label, id, value, placeholder, extra) {
+      return '<label class="field" for="' + id + '">' + label + '</label><input class="t" id="' + id + '" value="' + esc(value || '') + '" placeholder="' + esc(placeholder || '') + '"' + (extra || '') + '>';
+    };
+    return '<div class="wrap" style="max-width:720px"><div class="pagehead"><div><p class="eyebrow">My profile</p><h2>Your public profile</h2><p class="sub">Families search by city or town and see this profile. Your bio and portfolio are visible to everyone.</p></div></div>' +
+      '<div class="panel">' +
+      f('Name', 'pf-name', profile.display_name, 'Your name or studio name') +
+      '<div style="height:12px"></div>' + f('City or town', 'pf-city', profile.city, 'e.g. Barrington') +
+      '<div style="height:12px"></div>' + f('Portfolio link', 'pf-portfolio', profile.portfolio_url, 'https://your-portfolio.com') +
+      '<div style="height:12px"></div><label class="field" for="pf-bio">Bio</label><textarea class="t" id="pf-bio" rows="4" maxlength="600" placeholder="Who you are and the work you do">' + esc(profile.bio || '') + '</textarea>' +
+      '<div style="height:12px"></div><label class="field" for="pf-sports">Schools and sports you cover</label><textarea class="t" id="pf-sports" rows="2" placeholder="e.g. Barrington football, Fremd tennis">' + esc(profile.schools_sports || '') + '</textarea>' +
+      '<div class="row" style="margin-top:16px"><button class="btn" data-action="save-profile">Save profile</button></div>' +
+      '<p class="msg" data-msg="profile-msg" role="status"></p></div></div>';
+  }
+
+  // ===== Find photographers (parents and families) =====
+  var findCity = '';
+  async function findView() {
+    var r = await sb.rpc('list_photographers', { p_city: findCity });
+    if (r.error) return '<div class="wrap"><div class="empty"><strong>Could not load photographers</strong>' + esc(r.error.message) + '</div></div>';
+    var list = r.data || [];
+    var cards = list.length ? list.map(function (x) {
+      return '<article class="card" style="display:flex;flex-direction:column;gap:8px"><div class="game-top"><strong style="font-size:17px">' + esc(x.display_name || 'Photographer') + '</strong>' +
+        (x.city ? '<span class="chip">' + esc(x.city) + '</span>' : '') + '</div>' +
+        (x.schools_sports ? '<p class="meta" style="margin:0">' + esc(x.schools_sports) + '</p>' : '') +
+        (x.bio ? '<p class="meta" style="margin:0">' + esc(x.bio) + '</p>' : '') +
+        '<div class="row" style="margin-top:4px">' + (x.portfolio_url ? '<a href="' + esc(x.portfolio_url) + '" target="_blank" rel="noopener">View portfolio</a>' : '') +
+        '<button class="btn sm" data-action="open-thread" data-id="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Photographer') + '">Message</button></div></article>';
+    }).join('') : '<div class="empty" style="grid-column:1/-1"><strong>No photographers found</strong>' + (findCity ? 'Try a nearby city or town, or clear the search.' : 'No photographers have a public profile yet.') + '</div>';
+    return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Find photographers</p><h2>Photographers near you</h2><p class="sub">Search by city or town to find photographers who cover your area.</p></div></div>' +
+      '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="find-city" value="' + esc(findCity) + '" placeholder="City or town, e.g. Barrington" style="max-width:320px"><button class="btn" data-action="find-photographers">Search</button>' +
+      (findCity ? '<button class="btn ghost" data-action="find-photographers-clear">Clear</button>' : '') + '</div></div>' +
+      '<div class="dash-grid">' + cards + '</div></div>';
+  }
+
   // ===== Signed-out sign up route =====
   function signupRedirect() { window.location.href = 'signup.html'; }
 
@@ -810,7 +848,7 @@ body.signed-in .who{display:block}
   }
 
   // ===== Render =====
-  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', packages: 'My packages', post: 'Post a game', wanted: 'Request coverage', shots: 'Shot list', coach: 'My teams', approvals: 'Admin', account: 'Account' };
+  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', packages: 'My packages', profile: 'My profile', find: 'Find photographers', post: 'Post a game', wanted: 'Request coverage', shots: 'Shot list', coach: 'My teams', approvals: 'Admin', account: 'Account' };
   async function render() {
     if (view !== 'thread') stopThreadRefresh();
     renderNav();
@@ -821,6 +859,8 @@ body.signed-in .who{display:block}
     else if (view === 'signin') html = signinView();
     else if (view === 'newpass') html = newPasswordView();
     else if (view === 'packages') html = profile && profile.role === 'photographer' ? await packagesView() : '<div class="wrap"><div class="empty">Photographers only.</div></div>';
+    else if (view === 'profile') html = profile && profile.role === 'photographer' ? profileView() : '<div class="wrap"><div class="empty">Photographers only.</div></div>';
+    else if (view === 'find') html = profile && profile.role === 'family' ? await findView() : '<div class="wrap"><div class="empty">Parents and families only.</div></div>';
     else if (view === 'messages') html = profile && isApproved() ? await messagesView() : '<div class="wrap"><div class="empty"><strong>Messages open once your account is approved</strong></div></div>';
     else if (view === 'thread') html = profile && isApproved() && peerId ? await threadView() : '<div class="wrap"><div class="empty">Choose someone to message from the Messages page.</div></div>';
     else if (view === 'board') html = pendingBanner() + (await boardView());
@@ -863,6 +903,27 @@ body.signed-in .who{display:block}
       setMsg('si-msg', 'Signed in. Opening your home page…', 'ok');
       view = 'home'; await loadSession(); render();
       return;
+    }
+    if (action === 'save-profile') {
+      btn.disabled = true;
+      var pu = await sb.from('profiles').update({
+        display_name: v('pf-name').trim() || profile.display_name,
+        city: v('pf-city').trim() || null,
+        portfolio_url: v('pf-portfolio').trim() || null,
+        bio: v('pf-bio').trim() || null,
+        schools_sports: v('pf-sports').trim() || null
+      }).eq('id', session.user.id);
+      btn.disabled = false;
+      if (pu.error) { setMsg('profile-msg', pu.error.message, 'err'); return; }
+      var typedBio = v('pf-bio').trim();
+      await loadSession();
+      if (typedBio && !profile.bio) setMsg('profile-msg', 'Saved, but your bio has words we do not allow, so it was held for review.', 'err');
+      else setMsg('profile-msg', 'Saved. Families can now find you by city or town.', 'ok');
+      return;
+    }
+    if (action === 'find-photographers' || action === 'find-photographers-clear') {
+      findCity = action === 'find-photographers' ? v('find-city').trim() : '';
+      view = 'find'; render(); return;
     }
     if (action === 'find-code') {
       var code = (document.getElementById('code-find').value || '').replace(/\D/g, '');
