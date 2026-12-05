@@ -348,7 +348,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
   function money(c) { return !c ? 'Free' : '$' + (c / 100).toFixed(0) + ' per athlete'; }
   function initials(name) { return (name || '?').split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
   function dateLabel(d, t) {
-    var dt = new Date(d + 'T' + (t || '12:00') + ':00');
+    var dt = new Date(d + 'T' + (t ? String(t).slice(0, 5) : '12:00') + ':00');
     return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + (t ? ' · ' + dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
   }
   function isApproved() { return !!profile && profile.status === 'approved'; }

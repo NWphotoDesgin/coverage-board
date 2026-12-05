@@ -201,7 +201,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
   function money(c) { return !c ? 'Free' : '$' + (c / 100).toFixed(0); }
   function initials(name) { return (name || '?').split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
   function dateCell(d, t) {
-    var dt = new Date(d + 'T' + (t || '12:00') + ':00');
+    var dt = new Date(d + 'T' + (t ? String(t).slice(0, 5) : '12:00') + ':00');
     var day = dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     var time = t ? dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
     return '<div class="when">' + esc(day) + (time ? '<small>' + esc(time) + '</small>' : '') + '</div>';
