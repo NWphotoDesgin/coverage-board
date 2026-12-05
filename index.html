@@ -295,6 +295,8 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 .row>*{flex:1 1 180px}
 .band{overflow:hidden;background:var(--ink);color:var(--canvas);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
 body.signed-in .band{display:none}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:8px 0}
+.gallery-grid img{width:100%;height:120px;object-fit:cover;border:1px solid var(--border);border-radius:8px;display:block}
 .band-track{display:flex;width:max-content;animation:band-scroll 30s linear infinite;padding:12px 0}
 .band-track span{font:500 13px/1 var(--body);text-transform:uppercase;letter-spacing:.12em;white-space:nowrap;padding-right:28px}
 @keyframes band-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -468,15 +470,16 @@ body.signed-in .band{display:none}
     card('account', 'Your account', 'Profile and sign out.');
     var myReqs = [];
     if (profile.role === 'family') {
-      var rq = await sb.from('requests').select('id,jersey,athlete_first_name,status,games(school,team,game_date,game_time,location,photographer_id)').eq('family_id', profile.id).order('created_at', { ascending: false });
+      var rq = await sb.from('requests').select('id,jersey,athlete_first_name,status,game_id,games(school,team,game_date,game_time,location,photographer_id)').eq('family_id', profile.id).order('created_at', { ascending: false });
       myReqs = rq.error ? [] : (rq.data || []);
     }
     var reqHtml = myReqs.length ? '<h2 style="font:600 22px var(--display);margin:28px 0 12px;text-transform:uppercase">Your requests</h2>' + myReqs.map(function (q) {
       var gm = q.games || {};
       var chip = q.status === 'approved' ? '<span class="chip ok">Approved</span>' : q.status === 'declined' ? '<span class="chip dark">Declined</span>' : '<span class="chip warn">Waiting for approval</span>';
       var d = gm.game_date ? new Date(gm.game_date + 'T' + (gm.game_time ? String(gm.game_time).slice(0, 5) : '12:00') + ':00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+      var galBtn = (q.status === 'approved' && q.game_id) ? '<button class="btn sm dark" data-action="open-gallery" data-id="' + esc(q.game_id) + '">Gallery</button>' : '';
       return '<div class="dash-row"><div><strong>' + esc(gm.school || 'Game') + '</strong> · ' + esc(gm.team || '') + '<br><span>#' + esc(q.jersey) + ' · ' + esc(q.athlete_first_name) + ' · ' + esc(d) + '</span></div>' +
-        '<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + chip + (gm.photographer_id ? '<button class="btn sm ghost" data-action="open-thread" data-id="' + esc(gm.photographer_id) + '" data-name="Photographer">Message</button>' : '') + '</span></div>';
+        '<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + chip + galBtn + (gm.photographer_id ? '<button class="btn sm ghost" data-action="open-thread" data-id="' + esc(gm.photographer_id) + '" data-name="Photographer">Message</button>' : '') + '</span></div>';
     }).join('') : '';
     var rows = upcoming.length ? upcoming.map(function (g) {
       var d = new Date(g.game_date + 'T' + (g.game_time ? String(g.game_time).slice(0, 5) : '12:00') + ':00');
@@ -668,6 +671,19 @@ body.signed-in .band{display:none}
 
   // ===== Board =====
   var boardCache = [];
+  var galleryGameId = null;
+  document.addEventListener('change', async function (e) {
+    var inp = e.target.closest && e.target.closest('[data-gallery-game]');
+    if (!inp || !inp.files || !inp.files.length) return;
+    var gid = inp.getAttribute('data-gallery-game');
+    var msgEl = document.querySelector('[data-msg="gal-' + gid + '"]');
+    if (msgEl) { msgEl.textContent = 'Uploading…'; msgEl.className = 'msg'; }
+    var res = await uploadGamePhotos(gid, inp.files);
+    inp.value = '';
+    view = 'shots'; render();
+    var again = document.querySelector('[data-msg="gal-' + gid + '"]');
+    if (again) { again.textContent = res.failed ? res.ok + ' uploaded, ' + res.failed + ' skipped (must be JPG, PNG, or WebP under 10 MB).' : res.ok + ' photo' + (res.ok === 1 ? '' : 's') + ' uploaded.'; again.className = 'msg ' + (res.failed ? 'err' : 'ok'); }
+  });
   async function boardView() {
     var r = await sb.from('game_board').select('*').order('game_date').order('game_time');
     if (r.error) return '<div class="empty"><strong>Could not load games</strong>' + esc(r.error.message) + '</div>';
@@ -829,6 +845,37 @@ body.signed-in .band{display:none}
   }
 
   // ===== Photographer: shot list =====
+  async function gameGalleryUrls(gameId) {
+    var l = await sb.storage.from('game-photos').list(gameId, { limit: 200, sortBy: { column: 'created_at', order: 'asc' } });
+    if (l.error || !l.data) return [];
+    var paths = l.data.filter(function (f) { return f.name && f.name !== '.emptyFolderPlaceholder'; }).map(function (f) { return gameId + '/' + f.name; });
+    if (!paths.length) return [];
+    var su = await sb.storage.from('game-photos').createSignedUrls(paths, 3600);
+    return (su.data || []).filter(function (x) { return x.signedUrl; }).map(function (x) { return x.signedUrl; });
+  }
+  async function uploadGamePhotos(gameId, files) {
+    var ok = 0, failed = 0;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (f.size > 10 * 1024 * 1024) { failed++; continue; }
+      var ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      var path = gameId + '/' + Date.now() + '-' + i + '.' + ext;
+      var up = await sb.storage.from('game-photos').upload(path, f, { contentType: f.type, upsert: false });
+      if (up.error) failed++; else ok++;
+    }
+    return { ok: ok, failed: failed };
+  }
+  async function galleryView() {
+    var gid = galleryGameId;
+    var g = await sb.from('game_board').select('school,team,game_date,game_time,location').eq('id', gid).maybeSingle();
+    var urls = await gameGalleryUrls(gid);
+    var head = g.data ? esc(g.data.school) + ' · ' + esc(g.data.team) : 'Game gallery';
+    return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Gallery</p><h2>' + head + '</h2><p class="sub">Photos from this game. Download any photo you want to keep.</p></div>' +
+      '<button class="btn ghost sm" data-go="home">Back</button></div>' +
+      (urls.length ? '<div class="gallery-grid">' + urls.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Game photo" loading="lazy"></a>'; }).join('') + '</div>' :
+        '<div class="empty"><strong>No photos yet</strong>The photographer has not uploaded this gallery yet.</div>') + '</div>';
+  }
+
   async function shotsView() {
     var r = await sb.from('games').select('id,school,team,game_date,game_time,location').eq('photographer_id', profile.id).order('game_date');
     var games = r.data || [];
@@ -838,6 +885,7 @@ body.signed-in .band{display:none}
       var g = games[i];
       var reqs = await sb.from('requests').select('id,jersey,athlete_first_name,done,status,family_id').eq('game_id', g.id).order('created_at');
       var shots = await sb.from('team_shots').select('id,label,done').eq('game_id', g.id);
+      var gal = await gameGalleryUrls(g.id);
       out += '<div class="panel"><h3>' + esc(g.school) + ' · ' + esc(g.team) + '</h3><p class="meta">' + esc(dateLabel(g.game_date, g.game_time)) + ' · ' + esc(g.location) + '</p>' +
         '<p class="small" style="margin:16px 0 6px;font-weight:600;color:var(--ink-2)">Family requests</p>' +
         ((reqs.data || []).length ? '<ul class="list">' + reqs.data.map(function (q) {
@@ -850,7 +898,12 @@ body.signed-in .band{display:none}
         }).join('') + '</ul>' : '<p class="meta">No family requests yet.</p>') +
         ((shots.data || []).length ? '<p class="small" style="margin:16px 0 6px;font-weight:600;color:var(--ink-2)">Team shots</p><ul class="list">' + shots.data.map(function (s) {
           return '<li><span>' + esc(s.label) + '</span><button class="btn sm dark" data-action="done" data-kind="shot" data-id="' + s.id + '" data-value="' + (s.done ? '0' : '1') + '">' + (s.done ? 'Shot ✓' : 'Mark shot') + '</button></li>';
-        }).join('') + '</ul>' : '') + '</div>';
+        }).join('') + '</ul>' : '') +
+        '<p class="small" style="margin:16px 0 6px;font-weight:600;color:var(--ink-2)">Gallery for families</p>' +
+        (gal.length ? '<div class="gallery-grid">' + gal.map(function (u) { return '<img src="' + esc(u) + '" alt="Game photo" loading="lazy">'; }).join('') + '</div>' : '<p class="meta" style="margin:0 0 8px">No photos uploaded yet. Families who were approved for this game can see them here.</p>') +
+        '<label class="btn ghost sm" style="cursor:pointer;margin-top:8px">Upload photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-gallery-game="' + esc(g.id) + '" style="display:none"></label>' +
+        '<p class="msg" data-msg="gal-' + g.id + '" role="status"></p>' +
+        '</div>';
     }
     return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">My games</p><h2>My games</h2><p class="sub">Your games, with family requests and team shots for each one.</p></div></div>' + out + '</div>';
   }
@@ -1035,7 +1088,7 @@ body.signed-in .band{display:none}
   }
 
   // ===== Render =====
-  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', packages: 'My packages', profile: 'My profile', find: 'Find photographers', post: 'Post a game', wanted: 'Request coverage', shots: 'My games', coach: 'My teams', approvals: 'Admin', account: 'Account' };
+  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', packages: 'My packages', profile: 'My profile', find: 'Find photographers', post: 'Post a game', wanted: 'Request coverage', shots: 'My games', gallery: 'Gallery', coach: 'My teams', approvals: 'Admin', account: 'Account' };
   async function render() {
     if (view !== 'thread') stopThreadRefresh();
     renderNav();
@@ -1053,6 +1106,7 @@ body.signed-in .band{display:none}
     else if (view === 'board') html = pendingBanner() + (await boardView());
     else if (view === 'post') html = pendingBanner() + (isApproved() && profile.role === 'photographer' ? await postView() : '<div class="wrap"><div class="empty"><strong>Posting is for approved photographers</strong>Your account must be approved before you can post games.</div></div>');
     else if (view === 'wanted') html = pendingBanner() + (profile && (profile.role === 'coach' || profile.role === 'family') ? wantedView() : '<div class="wrap"><div class="empty">Sign in as a coach or family member to request coverage.</div></div>');
+    else if (view === 'gallery') html = profile ? await galleryView() : '<div class="wrap"><div class="empty">Sign in to see galleries.</div></div>';
     else if (view === 'shots') html = profile && profile.role === 'photographer' ? await shotsView() : '<div class="wrap"><div class="empty">My games is for photographers.</div></div>';
     else if (view === 'coach') html = profile && profile.role === 'coach' && isApproved() ? await coachView() : '<div class="wrap"><div class="empty">Your team list unlocks once your coach account is approved.</div></div>';
     else if (view === 'approvals') html = profile && profile.is_admin ? await approvalsView() : '<div class="wrap"><div class="empty">Admins only.</div></div>';
@@ -1247,6 +1301,10 @@ body.signed-in .band{display:none}
       return;
     }
 
+    if (action === 'open-gallery') {
+      galleryGameId = btn.getAttribute('data-id');
+      view = 'gallery'; render(); return;
+    }
     if (action === 'set-request') {
       var sr = await sb.rpc('poster_set_request_status', { p_id: btn.getAttribute('data-id'), p_status: btn.getAttribute('data-value') });
       if (sr.error) { alert(sr.error.message); return; }
