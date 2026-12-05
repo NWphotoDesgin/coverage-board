@@ -480,6 +480,22 @@ body.signed-in .band{display:none}
   }
 
   // ===== Landing page =====
+  async function loadHomeBoard() {
+    var el = document.getElementById('home-board');
+    if (!el) return;
+    var r = await sb.from('game_board').select('*').order('game_date').order('game_time').limit(3);
+    if (r.error || !(r.data || []).length) {
+      el.innerHTML = '<div class="game-mini"><p class="d" style="margin:0">' + (r.error ? 'Could not load games right now.' : 'No games posted yet. Check back soon.') + '</p></div>';
+      return;
+    }
+    el.innerHTML = r.data.map(function (g) {
+      var chip = g.wanted ? '<span class="chip warn">Coverage wanted</span>' : (g.team_booked ? '<span class="chip dark">Full team booked</span>' : '<span class="chip ok">Photographer booked</span>');
+      var by = g.poster_role === 'photographer' ? 'Posted by photographer' : g.poster_role === 'coach' ? 'Posted by coach' : 'Posted by family';
+      return '<div class="game-mini">' + chip + '<p class="t" style="margin:8px 0 2px">' + esc(g.school) + (g.opponent ? ' vs. ' + esc(g.opponent) : '') + '</p>' +
+        '<p class="d" style="margin:0">' + esc(dateLabel(g.game_date, g.game_time)) + ' · ' + esc(g.location || '') + '</p>' +
+        '<p class="d" style="margin:6px 0 0">' + esc(by) + ' · ' + esc(g.poster_name || 'Member') + '</p></div>';
+    }).join('');
+  }
   function homeView() {
     return '' +
     '<div class="wrap">' +
@@ -497,8 +513,7 @@ body.signed-in .band{display:none}
         '<aside class="hero-card" aria-label="Example listing">' +
           '<div class="bar"><b>Upcoming on the board</b><span>This week</span></div>' +
           '<div class="body">' +
-            '<div class="game-mini"><span class="chip ok">Photographer booked</span><p class="t" style="margin:8px 0 2px">Barrington vs. Fremd</p><p class="d" style="margin:0">Friday · 7:00 PM · Barrington High School</p><p class="d" style="margin:6px 0 0">Posted by Northwest Photography</p></div>' +
-            '<div class="game-mini"><span class="chip warn">Coverage wanted</span><p class="t" style="margin:8px 0 2px">Hersey girls soccer JV</p><p class="d" style="margin:0">Saturday · 10:00 AM · Hersey High School</p><p class="d" style="margin:6px 0 0">Posted by coach</p></div>' +
+            '<div id="home-board"><div class="game-mini"><p class="d" style="margin:0">Loading upcoming games…</p></div></div>' +
           '</div>' +
         '</aside>' +
       '</section>' +
@@ -1014,6 +1029,7 @@ body.signed-in .band{display:none}
     else if (view === 'approvals') html = profile && profile.is_admin ? await approvalsView() : '<div class="wrap"><div class="empty">Admins only.</div></div>';
     else if (view === 'account') html = profile ? accountView() : signinView();
     app.innerHTML = html;
+    if (view === 'home' && !profile) loadHomeBoard();
     if (view === 'board') {
       renderBoardList();
       var q = document.getElementById('q');
