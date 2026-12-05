@@ -270,10 +270,17 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     });
   });
 
-  sb.from('game_board').select('*').order('game_date').order('game_time').then(function (r) {
-    if (r.error) { list.innerHTML = '<div class="empty"><strong>Could not load games</strong>Please try again in a moment.</div>'; return; }
-    games = r.data || [];
-    render();
+  sb.auth.getSession().then(function (s) {
+    if (!s.data || !s.data.session) {
+      list.innerHTML = '<div class="empty"><strong>Sign in to see the full game board</strong>Create a free account or sign in to see every upcoming game, who is covering it, and the teams that need photos.<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="signup.html">Create account</a><a class="btn ghost" href="index.html">Sign in</a></div></div>';
+      document.getElementById('count').textContent = '';
+      return;
+    }
+    sb.from('game_board').select('*').order('game_date').order('game_time').then(function (r) {
+      if (r.error) { list.innerHTML = '<div class="empty"><strong>Could not load games</strong>Please try again in a moment.</div>'; return; }
+      games = r.data || [];
+      render();
+    });
   });
 })();
 </script>

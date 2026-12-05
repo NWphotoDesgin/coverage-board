@@ -147,6 +147,9 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     <label class="f" for="name">Your name</label>
     <input class="t" id="name" name="name" autocomplete="name" placeholder="First and last name">
 
+    <label class="f" for="username">Username</label>
+    <input class="t" id="username" name="username" autocomplete="username" placeholder="e.g. northwest_photo" maxlength="20"><p class="meta" style="margin:6px 0 0">3 to 20 letters, numbers, or underscores. This is what other members see on posts and in messages. Your real name stays private.</p>
+
     <label class="f" for="email">Email</label>
     <input class="t" id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
 
@@ -239,13 +242,15 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     var email = document.getElementById('email').value.trim();
     if (!role) { msg.textContent = 'Choose photographer, coach, or family.'; return; }
     if (!isEmail(email)) { msg.textContent = 'Enter a valid email address.'; return; }
+    var username = document.getElementById('username').value.trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) { msg.textContent = 'Choose a username of 3 to 20 letters, numbers, or underscores.'; return; }
     var password = document.getElementById('password').value;
     if (password.length < 8) { msg.textContent = 'Use a password of at least 8 characters.'; return; }
     if (password !== document.getElementById('password2').value) { msg.textContent = 'The two passwords do not match. Type the same password in both boxes.'; return; }
 
     go.disabled = true; msg.textContent = 'Creating your account…';
     // Remember the role and name so index.html can create the profile after the email is confirmed.
-    var pending = { role: role, name: name };
+    var pending = { role: role, name: name, username: username };
     if (role === 'photographer') {
       pending.portfolio_url = document.getElementById('portfolio').value.trim();
       pending.bio = document.getElementById('bio').value.trim();

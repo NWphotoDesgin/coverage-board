@@ -397,7 +397,7 @@ body.signed-in .band{display:none}
     var u = session.user;
     var existing = await sb.from('profiles').select('id').eq('id', u.id).maybeSingle();
     if (existing.data) { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} return; }
-    var row = { id: u.id, role: pending.role, display_name: pending.name || null };
+    var row = { id: u.id, role: pending.role, display_name: pending.name || null, username: pending.username || null };
     ['bio', 'portfolio_url', 'schools_sports', 'school', 'team', 'school_email', 'coach_role'].forEach(function (k) { if (pending[k]) row[k] = pending[k]; });
     var ins = await sb.from('profiles').insert(row);
     if (!ins.error) { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} }
@@ -917,6 +917,7 @@ body.signed-in .band{display:none}
     };
     return '<div class="wrap" style="max-width:720px"><div class="pagehead"><div><p class="eyebrow">My profile</p><h2>Your public profile</h2><p class="sub">Families search by city or town and see this profile. Your bio and portfolio are visible to everyone.</p></div></div>' +
       '<div class="panel">' +
+      f('Username', 'pf-username', profile.username || '', 'e.g. northwest_photo') +
       f('Name', 'pf-name', profile.display_name, 'Your name or studio name') +
       '<div style="height:12px"></div>' + f('City or town', 'pf-city', profile.city, 'e.g. Barrington') +
       '<div style="height:12px"></div>' + f('Portfolio link', 'pf-portfolio', profile.portfolio_url, 'https://your-portfolio.com') +
@@ -1017,7 +1018,10 @@ body.signed-in .band{display:none}
     }
     if (action === 'save-profile') {
       btn.disabled = true;
+      var newUser = v('pf-username').trim().toLowerCase();
+      if (newUser && !/^[a-z0-9_]{3,20}$/.test(newUser)) { btn.disabled = false; setMsg('profile-msg', 'Usernames are 3 to 20 letters, numbers, or underscores.', 'err'); return; }
       var pu = await sb.from('profiles').update({
+        username: newUser || null,
         display_name: v('pf-name').trim() || profile.display_name,
         city: v('pf-city').trim() || null,
         portfolio_url: v('pf-portfolio').trim() || null,
