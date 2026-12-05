@@ -25,7 +25,7 @@ html,body{margin:0;padding:0}
 body{background:var(--paper);color:var(--ink);font:16px/1.6 var(--body);-webkit-font-smoothing:antialiased}
 img,svg{display:block;max-width:100%}
 a{color:inherit}
-.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 22px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
 
 /* Header */
@@ -1171,10 +1171,11 @@ body.signed-in .band{display:none}
   // ===== Banner for pending or rejected accounts =====
   function pendingBanner() {
     if (!profile || profile.role === 'family' || profile.status === 'approved') return '';
-    var text = profile.status === 'rejected'
-      ? 'Your application was not approved. Contact Northwest Photography if you think this is a mistake.'
-      : 'Your account is pending review. You can browse the board now. Posting and claiming teams unlock once we approve you.';
-    return '<div class="wrap" style="padding-top:20px"><div class="notice">' + esc(text) + '</div></div>';
+    if (profile.status === 'rejected') {
+      return '<div class="wrap" style="padding-top:20px"><div class="notice">' + esc('Your application was not approved. Contact Northwest Photography if you think this is a mistake.') + '</div></div>';
+    }
+    return '<div class="wrap" style="padding-top:20px"><div class="notice"><strong>Your account is pending review.</strong> Most accounts are reviewed within 1 to 2 business days. You can browse the board now, and posting or claiming a team unlocks once we approve you.' +
+      '<br><br>Coverage Board connects photographers, coaches, and families around upcoming games. Photographers post the games they will cover, coaches claim their team and request team photos, and families request coverage for their athlete by jersey number.</div></div>';
   }
 
   // ===== Render =====
