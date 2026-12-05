@@ -5,22 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Coverage Board connects sports photographers, coaches, and families around upcoming games.">
 <title>Coverage Board — Redesign Preview</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap" rel="stylesheet">
 <style>
-/* Light off-green palette. Fonts requested: Agate Recut (display), Radio Grotesk (body and UI),
-   Fragment Mono (labels). The two commercial faces load only once their files are added; until then
-   the fallbacks below render. */
-@font-face{font-family:"Agate Recut";src:local("Agate Recut"),local("AgateRecut-Regular")}
-@font-face{font-family:"Radio Grotesk";src:local("Radio Grotesk"),local("RadioGrotesk-Regular")}
+/* Light off-green palette. Fonts: Exmouth (display), Butler (headings, body, UI and labels). Files live in /fonts. */
+@font-face{font-family:"Exmouth";src:url(fonts/exmouth/exmouth_.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Butler";src:url(fonts/butler/Butler-Free-Rmn.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Butler";src:url(fonts/butler/Butler-Free-Med.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Butler";src:url(fonts/butler/Butler-Free-Bd.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Butler";src:url(fonts/butler/Butler-Free-Blk.woff2) format("woff2");font-weight:900;font-display:swap}
 :root{
   --canvas:#E6EBDD; --surface:#D3DCC5; --ink:#1E2A1B; --muted:#5C6A55; --border:#AFBBA1;
   --band:#1E2A1B; --sunburst:#FFD731; --mint:#7FD9A6; --blue:#7DB8F0;
   --pill:36px; --ghost:22.5px; --card:12px;
-  --display:"Agate Recut", Georgia, "Times New Roman", serif;
-  --body:"Radio Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --mono:"Fragment Mono", ui-monospace, Menlo, Consolas, monospace;
+  --display:"Exmouth", Georgia, "Times New Roman", serif;
+  --body:"Butler", "Helvetica Neue", Arial, sans-serif;
+  --mono:"Butler", "Helvetica Neue", Arial, sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--body);overflow-x:hidden}
@@ -143,7 +141,7 @@ section{padding:88px 32px;border-bottom:1px dashed var(--border)}
 
 /* Closing */
 .closing .display{font-size:clamp(48px,8vw,104px)}
-.credit{padding:32px;font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.credit{padding:32px;font-family:var(--mono);font-weight:500;font-size:10px;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .credit a{color:var(--ink)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -379,7 +377,7 @@ section{padding:88px 32px;border-bottom:1px dashed var(--border)}
 </section>
 
 <footer class="credit">
-  <span>Redesign preview · Sample data · Light green palette</span>
+  <span>Redesign preview · Sample data · Fonts: Butler Free by Fabian De Smet (fabiandesmet.com) and Exmouth (PrimaFont)</span>
   <a href="#top">Back to top</a>
 </footer>
 
