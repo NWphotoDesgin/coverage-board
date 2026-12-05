@@ -316,6 +316,7 @@ body.signed-in .who{display:block}
       if (profile.role === 'photographer') items.push(['post', 'Post a game'], ['shots', 'Shot list']);
       if (profile.role === 'coach') items.push(['coach', 'My teams']);
       if (profile.role === 'coach' || profile.role === 'family') items.push(['wanted', 'Request coverage']);
+      if (profile.status === 'approved') items.push(['messages', 'Messages']);
       items.push(['account', 'Account']);
     } else {
       items.push(['signin', 'Sign in']);
@@ -446,6 +447,55 @@ body.signed-in .who{display:block}
       '<p class="small" style="margin-top:12px"><button class="btn sm ghost" data-action="forgot">Forgot your password?</button></p></div>' +
       '<p class="small">New here? <button class="btn sm ghost" data-go="signup">Create an account</button></p></div>';
   }
+
+  // ===== Messages =====
+  var peerId = null, peerName = '', threadTimer = null;
+  async function messagesView() {
+    stopThreadRefresh();
+    var r = await sb.rpc('list_people');
+    if (r.error) return '<div class="wrap"><div class="empty"><strong>Could not load people</strong>' + esc(r.error.message) + '</div></div>';
+    var people = r.data || [];
+    var rows = people.length ? people.map(function (x) {
+      var label = x.role === 'photographer' ? 'Photographer' : x.role === 'coach' ? 'Coach' : 'Parent or family';
+      var where = [x.school, x.team].filter(Boolean).join(' · ');
+      return '<div class="dash-row"><div><strong>' + esc(x.display_name || 'Member') + '</strong><br><span>' + esc(label) + (where ? ' · ' + esc(where) : '') + '</span></div>' +
+        '<button class="btn sm" data-action="open-thread" data-id="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Member') + '">Message</button></div>';
+    }).join('') : '<p class="sub" style="margin:0">No other approved members yet.</p>';
+    return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Messages</p><h2>Talk to anyone on the board</h2><p class="sub">Photographers, coaches, and families can message each other directly.</p></div></div>' +
+      '<section class="dash-next">' + rows + '</section></div>';
+  }
+  function bubble(m) {
+    var mine = m.sender_id === session.user.id;
+    var t = new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return '<div style="display:flex;justify-content:' + (mine ? 'flex-end' : 'flex-start') + ';margin:6px 0">' +
+      '<div style="max-width:70%;padding:10px 14px;border-radius:14px;background:' + (mine ? 'var(--ink)' : '#fff') + ';color:' + (mine ? '#fff' : 'var(--ink)') + ';border:1px solid var(--line);white-space:pre-wrap">' + esc(m.body) +
+      '<div style="font-size:11px;opacity:.7;margin-top:4px">' + esc(t) + '</div></div></div>';
+  }
+  async function loadThread() {
+    var me = session.user.id;
+    var r = await sb.from('messages').select('*').or('and(sender_id.eq.' + me + ',recipient_id.eq.' + peerId + '),and(sender_id.eq.' + peerId + ',recipient_id.eq.' + me + ')').order('created_at');
+    if (r.error) return '<p class="sub">Could not load messages: ' + esc(r.error.message) + '</p>';
+    return (r.data || []).length ? r.data.map(bubble).join('') : '<p class="sub" style="margin:0">No messages yet. Say hello.</p>';
+  }
+  async function threadView() {
+    var listHtml = await loadThread();
+    startThreadRefresh();
+    return '<div class="wrap" style="max-width:760px"><div class="pagehead"><div><p class="eyebrow">Messages</p><h2>' + esc(peerName) + '</h2></div>' +
+      '<button class="btn ghost sm" data-go="messages">All messages</button></div>' +
+      '<div class="panel" style="min-height:300px;max-height:60vh;overflow:auto"><div id="thread-list">' + listHtml + '</div></div>' +
+      '<div class="panel" style="margin-top:12px"><textarea class="t" id="msg-body" rows="3" maxlength="2000" placeholder="Write a message"></textarea>' +
+      '<div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn" data-action="send-msg">Send</button></div>' +
+      '<p class="msg" data-msg="msg-status" role="status"></p></div></div>';
+  }
+  function startThreadRefresh() {
+    stopThreadRefresh();
+    threadTimer = setInterval(async function () {
+      if (view !== 'thread') { stopThreadRefresh(); return; }
+      var el = document.getElementById('thread-list');
+      if (el) el.innerHTML = await loadThread();
+    }, 6000);
+  }
+  function stopThreadRefresh() { if (threadTimer) { clearInterval(threadTimer); threadTimer = null; } }
 
   // ===== Set a new password (after a reset link) =====
   function newPasswordView() {
@@ -637,8 +687,9 @@ body.signed-in .who{display:block}
   }
 
   // ===== Render =====
-  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password',post: 'Post a game', wanted: 'Request coverage', shots: 'Shot list', coach: 'My teams', approvals: 'Approvals', account: 'Account' };
+  var TITLE = { home: 'Coverage Board', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', post: 'Post a game', wanted: 'Request coverage', shots: 'Shot list', coach: 'My teams', approvals: 'Approvals', account: 'Account' };
   async function render() {
+    if (view !== 'thread') stopThreadRefresh();
     renderNav();
     document.title = view === 'home' ? 'Coverage Board' : (TITLE[view] || 'Coverage Board') + ' · Coverage Board';
     var html = '';
@@ -646,6 +697,8 @@ body.signed-in .who{display:block}
     if (view === 'home') html = profile ? await signedInHomeView() : homeView();
     else if (view === 'signin') html = signinView();
     else if (view === 'newpass') html = newPasswordView();
+    else if (view === 'messages') html = profile && isApproved() ? await messagesView() : '<div class="wrap"><div class="empty"><strong>Messages open once your account is approved</strong></div></div>';
+    else if (view === 'thread') html = profile && isApproved() && peerId ? await threadView() : '<div class="wrap"><div class="empty">Choose someone to message from the Messages page.</div></div>';
     else if (view === 'board') html = pendingBanner() + (await boardView());
     else if (view === 'post') html = pendingBanner() + (isApproved() && profile.role === 'photographer' ? postView() : '<div class="wrap"><div class="empty"><strong>Posting is for approved photographers</strong>Your account must be approved before you can post games.</div></div>');
     else if (view === 'wanted') html = pendingBanner() + (profile && (profile.role === 'coach' || profile.role === 'family') ? wantedView() : '<div class="wrap"><div class="empty">Sign in as a coach or family member to request coverage.</div></div>');
@@ -685,6 +738,21 @@ body.signed-in .who{display:block}
       document.getElementById('si-password').value = '';
       setMsg('si-msg', 'Signed in. Opening your home page…', 'ok');
       view = 'home'; await loadSession(); render();
+      return;
+    }
+    if (action === 'open-thread') {
+      peerId = btn.getAttribute('data-id'); peerName = btn.getAttribute('data-name') || 'Member';
+      view = 'thread'; render(); return;
+    }
+    if (action === 'send-msg') {
+      var body = (document.getElementById('msg-body').value || '').trim();
+      if (!body) { setMsg('msg-status', 'Write a message first.', 'err'); return; }
+      btn.disabled = true;
+      var ins = await sb.from('messages').insert({ sender_id: session.user.id, recipient_id: peerId, body: body });
+      btn.disabled = false;
+      if (ins.error) { setMsg('msg-status', ins.error.message, 'err'); return; }
+      document.getElementById('msg-body').value = '';
+      var el = document.getElementById('thread-list'); if (el) el.innerHTML = await loadThread();
       return;
     }
     if (action === 'forgot') {
