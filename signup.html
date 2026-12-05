@@ -268,6 +268,13 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     var redirect = new URL('index.html', location.href).href;
     var res = await sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: redirect } });
     if (res.error) { refreshButton(); msg.textContent = res.error.message; return; }
+    var ids = res.data && res.data.user && res.data.user.identities;
+    if (ids && ids.length === 0) {
+      refreshButton();
+      try { localStorage.removeItem(PENDING_KEY); } catch (err) {}
+      msg.innerHTML = 'An account with ' + email.replace(/[&<>"']/g, '') + ' already exists. <a href="index.html">Sign in</a> instead, or use “Forgot password” there to reset it.';
+      return;
+    }
     msg.textContent = 'Check ' + email + ' to confirm your address, then sign in from the game board.';
   });
 })();
