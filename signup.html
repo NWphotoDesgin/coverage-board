@@ -256,6 +256,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
       pending.bio = document.getElementById('bio').value.trim();
       pending.schools_sports = document.getElementById('sports').value.trim();
       if (!pending.portfolio_url || !pending.bio || !pending.schools_sports) { msg.textContent = 'Add your portfolio link, bio, and the schools or sports you cover.'; return; }
+      try { var pu = new URL(pending.portfolio_url); if (!/^https?:$/.test(pu.protocol) || !/\.[a-z]{2,}$/i.test(pu.hostname)) throw new Error(); } catch (err) { msg.textContent = 'Enter a full web address for your portfolio, starting with https://'; return; }
     }
     if (role === 'coach') {
       pending.school = document.getElementById('school').value.trim();

@@ -365,6 +365,7 @@ body.signed-in .band{display:none}
     var dt = new Date(d + 'T' + (t ? String(t).slice(0, 5) : '12:00') + ':00');
     return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + (t ? ' · ' + dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
   }
+  function isWebUrl(x) { if (!x) return true; try { var u = new URL(x); return (u.protocol === 'https:' || u.protocol === 'http:') && /\.[a-z]{2,}$/i.test(u.hostname); } catch (e) { return false; } }
   function isApproved() { return !!profile && profile.status === 'approved'; }
   function v(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
   function setMsg(id, text, kind) { var el = document.querySelector('[data-msg="' + id + '"]') || document.getElementById(id); if (el) { el.textContent = text; el.className = 'msg' + (kind ? ' ' + kind : ''); } }
@@ -1267,6 +1268,7 @@ body.signed-in .band{display:none}
       btn.disabled = true;
       var newUser = v('pf-username').trim().toLowerCase();
       if (newUser && !/^[a-z0-9_]{3,20}$/.test(newUser)) { btn.disabled = false; setMsg('profile-msg', 'Usernames are 3 to 20 letters, numbers, or underscores.', 'err'); return; }
+      if (!isWebUrl(v('pf-portfolio').trim())) { btn.disabled = false; setMsg('profile-msg', 'Enter a full web address for your portfolio, starting with https://', 'err'); return; }
       var pu = await sb.from('profiles').update({
         username: newUser || null,
         display_name: v('pf-name').trim() || profile.display_name,
@@ -1398,6 +1400,8 @@ body.signed-in .band{display:none}
       var id = btn.getAttribute('data-id');
       var jersey = v('j-' + id), first = v('a-' + id);
       if (!jersey || !first) { setMsg('g-' + id, 'Enter a jersey number and first name.', 'err'); return; }
+      if (!/^\d{1,3}$/.test(jersey)) { setMsg('g-' + id, 'A jersey number is 1 to 3 digits.', 'err'); return; }
+      if (!/^[A-Za-z][A-Za-z' -]{0,39}$/.test(first)) { setMsg('g-' + id, 'Enter the athlete’s first name using letters only.', 'err'); return; }
       btn.disabled = true;
       var rq = await sb.from('requests').insert({ game_id: id, family_id: profile.id, jersey: jersey, athlete_first_name: first });
       btn.disabled = false;
