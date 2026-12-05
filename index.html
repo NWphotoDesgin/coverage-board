@@ -907,7 +907,9 @@ body.signed-in .band{display:none}
         '<option value="coach"' + (profile.role === 'coach' ? ' selected' : '') + '>Coach</option>' +
         '<option value="family"' + (profile.role === 'family' ? ' selected' : '') + '>Parent or family</option></select>' +
         '<button class="btn" data-action="switch-role">Switch role</button></div><p class="msg" data-msg="role-msg" role="status"></p></div>' : '') +
-      '<div class="account-row"><button class="btn dark" data-action="signout">Sign out</button></div></div></div>';
+      '<div class="account-row"><button class="btn dark" data-action="signout">Sign out</button></div>' +
+      '<div class="panel" style="margin-top:24px;border-color:#9b1c1c"><p class="meta" style="margin:0 0 10px"><strong style="color:var(--ink)">Delete my account</strong> permanently removes your login, profile, messages and any game posts you made. This cannot be undone.</p>' +
+      '<div class="account-row"><button class="btn dark" data-action="delete-account">Delete my account</button></div><p class="msg" data-msg="delete-msg" role="status"></p></div></div></div>';
   }
 
   // ===== Public profile (photographers) =====
@@ -1116,6 +1118,16 @@ body.signed-in .band{display:none}
       return;
     }
     if (action === 'signout') { await sb.auth.signOut(); view = 'home'; render(); return; }
+    if (action === 'delete-account') {
+      var typed = window.prompt('This permanently deletes your account, messages and game posts. It cannot be undone.\n\nType DELETE to confirm.', '');
+      if (typed !== 'DELETE') { if (typed !== null) setMsg('delete-msg', 'Account not deleted. Type DELETE exactly to confirm.', 'err'); return; }
+      btn.disabled = true;
+      var da = await sb.rpc('delete_my_account');
+      if (da.error) { btn.disabled = false; setMsg('delete-msg', da.error.message, 'err'); return; }
+      await sb.auth.signOut();
+      profile = null; session = null; view = 'home'; render();
+      return;
+    }
 
     if (action === 'request') {
       var id = btn.getAttribute('data-id');
