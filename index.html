@@ -299,9 +299,12 @@ body.signed-in .who{display:block}
     var ins = await sb.from('profiles').insert(row);
     if (!ins.error) { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} }
   }
-  sb.auth.onAuthStateChange(async function (event) {
-    if (event === 'PASSWORD_RECOVERY') { view = 'newpass'; render(); return; }
-    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') { await loadSession(); if (event === 'SIGNED_IN' && view !== 'newpass') view = 'home'; render(); }
+  // Handle auth events after the current call releases the Supabase lock, otherwise loadSession() waits forever.
+  sb.auth.onAuthStateChange(function (event) {
+    setTimeout(async function () {
+      if (event === 'PASSWORD_RECOVERY') { view = 'newpass'; render(); return; }
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') { await loadSession(); if (event === 'SIGNED_IN' && view !== 'newpass') view = 'home'; render(); }
+    }, 0);
   });
 
   // ===== Navigation =====
@@ -679,7 +682,8 @@ body.signed-in .who{display:block}
       btn.disabled = false;
       if (res.error) { setMsg('si-msg', 'That email and password did not match. Check your email for a confirmation link if you just signed up.', 'err'); return; }
       document.getElementById('si-password').value = '';
-      setMsg('si-msg', 'Signed in.', 'ok');
+      setMsg('si-msg', 'Signed in. Opening your home page…', 'ok');
+      view = 'home'; await loadSession(); render();
       return;
     }
     if (action === 'forgot') {
