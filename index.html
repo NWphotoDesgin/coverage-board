@@ -189,6 +189,12 @@ nav.tabs button.admin-tab{margin-left:auto;background:var(--accent);color:#fff;f
 nav.tabs button.admin-tab[aria-current="page"]{background:#fff;color:#14201b}
 /* Signed-in look: dark green bar, mint page, signed-in strip */
 body.signed-in{background:#e8f0ea}
+.posted-by{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:-22px -22px 0;padding:10px 16px;border-radius:var(--radius) var(--radius) 0 0;color:#fff;font-size:13px}
+.posted-by span{text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-size:12px}
+.posted-by b{font-weight:600}
+.posted-by.photo{background:#1f4e8c}
+.posted-by.coach{background:#2e7d4f}
+.posted-by.family{background:#6b5b95}
 body.signed-in .topbar{background:#14201b;border-bottom-color:#14201b}
 body.signed-in.is-admin .topbar{background:#9b1c1c;border-bottom-color:#7a1414}
 body.signed-in .topbar .brand,body.signed-in nav.tabs button{color:#fff}
@@ -274,6 +280,12 @@ body.signed-in .who{display:block}
     var detail = role === 'photographer' ? 'Photographer' : role === 'coach' ? 'Coach' : 'Parent or family';
     return '<div class="poster"><span class="avatar ' + avatarClass + '">' + esc(initials(name)) + '</span>' +
       '<div><strong>' + esc(name) + '</strong><small>Posted by ' + esc(detail.toLowerCase()) + '</small></div></div>';
+  }
+  function postedByBanner(g) {
+    var role = g.poster_role || 'family';
+    var label = role === 'photographer' ? 'Posted by photographer' : role === 'coach' ? 'Posted by coach' : 'Posted by athlete or family';
+    var cls = role === 'photographer' ? 'photo' : role === 'coach' ? 'coach' : 'family';
+    return '<div class="posted-by ' + cls + '"><span>' + esc(label) + '</span><b>' + esc(g.poster_name || 'Unnamed') + '</b></div>';
   }
   function roleChip(g) {
     if (g.wanted) return '<span class="chip warn">Coverage wanted</span>';
@@ -567,7 +579,7 @@ body.signed-in .who{display:block}
     } else if (!profile) {
       actions = '<div class="box"><button class="btn ghost sm" data-go="signin" style="align-self:flex-start">Sign in to request coverage</button></div>';
     }
-    return '<article class="game">' +
+    return '<article class="game">' + postedByBanner(g) +
       '<div class="game-top">' + roleChip(g) + (g.wanted ? '' : '<span class="chip">' + esc(g.team) + '</span>') + '</div>' +
       '<div><h3>' + esc(g.school) + '</h3><p class="meta" style="margin-top:2px">' + esc(g.team) + '</p></div>' +
       '<div class="when">' + esc(dateLabel(g.game_date, g.game_time)) + '</div>' +

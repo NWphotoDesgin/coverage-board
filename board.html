@@ -41,6 +41,9 @@ a{color:inherit}
 .poster{display:flex;align-items:center;gap:10px}
 .avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--sans);background:#e9e2d4;color:var(--ink);flex:none}
 .avatar.coach{background:#dfe9dc}.avatar.family{background:#f1e2cf}
+.avatar.photo{background:#1f4e8c;color:#fff}
+.ptag{display:inline-block;font:700 11px var(--sans);text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:999px;color:#fff;margin-bottom:2px}
+.ptag.photo{background:#1f4e8c}.ptag.coach{background:#2e7d4f}.ptag.family{background:#6b5b95}
 .poster small{display:block;color:var(--muted);font-size:12px}
 .status{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .chip{display:inline-block;font:600 12px var(--sans);padding:3px 9px;border-radius:999px;background:#ece8df;color:var(--ink-2)}
@@ -115,9 +118,9 @@ a{color:inherit}
   function posterCell(g) {
     var role = g.poster_role || 'family';
     var name = g.poster_name || (role === 'family' ? 'A parent or family' : 'Unnamed');
-    var detail = role === 'photographer' ? 'Photographer' : role === 'coach' ? 'Coach' : 'Parent or family';
-    var cls = role === 'coach' ? 'coach' : role === 'family' ? 'family' : '';
-    return '<div class="poster"><span class="avatar ' + cls + '">' + esc(initials(name)) + '</span><div>' + esc(name) + '<small>' + detail + '</small></div></div>';
+    var detail = role === 'photographer' ? 'Posted by photographer' : role === 'coach' ? 'Posted by coach' : 'Posted by athlete or family';
+    var cls = role === 'photographer' ? 'photo' : role === 'coach' ? 'coach' : 'family';
+    return '<div class="poster"><span class="avatar ' + cls + '">' + esc(initials(name)) + '</span><div><span class="ptag ' + cls + '">' + detail + '</span><br><b>' + esc(name) + '</b></div></div>';
   }
   function statusCell(g) {
     var left = g.team_booked ? 0 : Math.max(0, g.capacity - g.requests_count);
