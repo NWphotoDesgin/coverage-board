@@ -174,7 +174,8 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     var pkgs = (g.packages || []);
     var pkgHtml = g.wanted ? '<p class="meta">No packages yet. The coach or family can ask for coverage.</p>' :
       (pkgs.length ? pkgs.map(function (x) {
-        return '<div class="pkg"><div><strong>' + esc(x.name) + '</strong></div><div class="price">' + esc(money(x.price_cents)) + '</div></div>';
+        var d = x.description || ({ 'single-athlete-game': 'Shoot one athlete at a full game and deliver their gallery.', 'full-team': 'Cover the whole squad at one game. Buying it fills every athlete slot for that game.' })[x.id] || '';
+        return '<div class="pkg"><div><strong>' + esc(x.name) + '</strong>' + (d ? '<p class="meta" style="margin:4px 0 0">' + esc(d) + '</p>' : '') + '</div><div class="price">' + esc(money(x.price_cents)) + '</div></div>';
       }).join('') : '<p class="meta">The photographer has not listed packages for this game yet. Ask them about pricing.</p>');
     var plan = (g.plan_wants || g.plan_provides) ?
       '<div class="card">' +
