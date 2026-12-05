@@ -366,9 +366,11 @@ textarea.t{min-height:84px;resize:vertical}
   function signinView() {
     return '<div class="wrap" style="max-width:520px;padding-top:56px">' +
       '<p class="eyebrow">Welcome back</p><h1 style="font-size:40px">Sign in</h1>' +
-      '<p class="sub">We will email you a link. No password needed.</p>' +
+      '<p class="sub">Sign in with the email and password you chose when you created your account.</p>' +
       '<div class="panel" style="margin-top:24px"><label class="f" for="si-email">Email</label>' +
-      '<div class="row"><input class="t" id="si-email" type="email" autocomplete="email" placeholder="you@example.com"><button class="btn" data-action="send-link">Send link</button></div>' +
+      '<input class="t" id="si-email" type="email" autocomplete="email" placeholder="you@example.com">' +
+      '<label class="f" for="si-password">Password</label>' +
+      '<div class="row"><input class="t" id="si-password" type="password" autocomplete="current-password" placeholder="Your password"><button class="btn" data-action="sign-in">Sign in</button></div>' +
       '<p class="msg" data-msg="si-msg" role="status"></p></div>' +
       '<p class="small">New here? <button class="btn sm ghost" data-go="signup">Create an account</button></p></div>';
   }
@@ -587,13 +589,15 @@ textarea.t{min-height:84px;resize:vertical}
     if (!btn) return;
     var action = btn.getAttribute('data-action');
 
-    if (action === 'send-link') {
-      var em = v('si-email');
-      if (!em) { setMsg('si-msg', 'Enter your email address.', 'err'); return; }
+    if (action === 'sign-in') {
+      var em = v('si-email'), pw = document.getElementById('si-password').value;
+      if (!em || !pw) { setMsg('si-msg', 'Enter your email and password.', 'err'); return; }
       btn.disabled = true;
-      var res = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.href.split('#')[0] } });
+      var res = await sb.auth.signInWithPassword({ email: em, password: pw });
       btn.disabled = false;
-      setMsg('si-msg', res.error ? res.error.message : 'Check your email for the sign-in link.', res.error ? 'err' : 'ok');
+      if (res.error) { setMsg('si-msg', 'That email and password did not match. Check your email for a confirmation link if you just signed up.', 'err'); return; }
+      document.getElementById('si-password').value = '';
+      setMsg('si-msg', 'Signed in.', 'ok');
       return;
     }
     if (action === 'signout') { await sb.auth.signOut(); view = 'home'; render(); return; }

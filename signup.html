@@ -39,7 +39,7 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
 <div class="wrap">
   <a class="brand" href="index.html">Coverage Board</a> <span class="note" style="margin-left:10px">· <a href="index.html">Back to the site</a></span>
   <h1>Create your account</h1>
-  <p class="sub">Choose how you'll use Coverage Board. We'll email you a sign-in link, so there's no password to remember.</p>
+  <p class="sub">Choose how you'll use Coverage Board, then create a password. We'll email you once to confirm your address.</p>
 
   <form id="signup" class="panel" novalidate>
     <fieldset style="border:0;padding:0;margin:0">
@@ -56,6 +56,9 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
 
     <label class="f" for="email">Email</label>
     <input class="t" id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+    <label class="f" for="password">Password</label>
+    <input class="t" id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
 
     <div id="f-photo" class="extra hidden">
       <p class="note" style="margin:16px 0 0">Photographers are reviewed before posting games.</p>
@@ -79,7 +82,7 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
       <input class="t" id="coachRole" placeholder="e.g. Head coach, athletic director">
     </div>
 
-    <button type="submit" id="go">Send sign-in link</button>
+    <button type="submit" id="go">Create account</button>
     <div class="msg" id="msg" role="status" aria-live="polite"></div>
   </form>
 
@@ -117,9 +120,11 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
     var email = document.getElementById('email').value.trim();
     if (!role) { msg.textContent = 'Choose photographer, coach, or family.'; return; }
     if (!isEmail(email)) { msg.textContent = 'Enter a valid email address.'; return; }
+    var password = document.getElementById('password').value;
+    if (password.length < 8) { msg.textContent = 'Use a password of at least 8 characters.'; return; }
 
-    go.disabled = true; msg.textContent = 'Sending your link…';
-    // Remember the role and name so index.html can create the profile after the link is used.
+    go.disabled = true; msg.textContent = 'Creating your account…';
+    // Remember the role and name so index.html can create the profile after the email is confirmed.
     var pending = { role: role, name: name };
     if (role === 'photographer') {
       pending.portfolio_url = document.getElementById('portfolio').value.trim();
@@ -137,10 +142,10 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
     try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending)); } catch (err) {}
 
     var redirect = new URL('index.html', location.href).href;
-    var res = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: redirect, shouldCreateUser: true } });
+    var res = await sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: redirect } });
     go.disabled = false;
     if (res.error) { msg.textContent = res.error.message; return; }
-    msg.textContent = 'Check ' + email + ' for your sign-in link. You can close this page.';
+    msg.textContent = 'Check ' + email + ' to confirm your address, then sign in from the game board.';
   });
 })();
 </script>
