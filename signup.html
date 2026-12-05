@@ -110,8 +110,32 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
     document.getElementById('f-photo').classList.toggle('hidden', role !== 'photographer');
     document.getElementById('f-coach').classList.toggle('hidden', role !== 'coach');
   }
+  // Grey out "Create account" until everything the chosen role needs is filled in.
+  function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  function missingFields() {
+    var role = (form.querySelector('input[name="role"]:checked') || {}).value;
+    var missing = [];
+    if (!isEmail(val('email'))) missing.push('email');
+    if (document.getElementById('password').value.length < 8) missing.push('password');
+    if (role === 'photographer') {
+      if (!val('portfolio')) missing.push('portfolio link');
+      if (!val('bio')) missing.push('bio');
+      if (!val('sports')) missing.push('schools and sports');
+    }
+    if (role === 'coach') {
+      if (!val('school')) missing.push('school');
+      if (!val('team')) missing.push('team');
+      if (!val('schoolEmail')) missing.push('school email');
+      if (!val('coachRole')) missing.push('your role');
+    }
+    return missing;
+  }
+  function refreshButton() { go.disabled = missingFields().length > 0; }
   form.querySelectorAll('input[name="role"]').forEach(function (r) { r.addEventListener('change', showExtras); });
+  form.addEventListener('input', refreshButton);
+  form.addEventListener('change', refreshButton);
   showExtras();
+  refreshButton();
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -143,8 +167,7 @@ textarea.t{font:inherit;width:100%;padding:10px 12px;border:1px solid #b9c3bd;bo
 
     var redirect = new URL('index.html', location.href).href;
     var res = await sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: redirect } });
-    go.disabled = false;
-    if (res.error) { msg.textContent = res.error.message; return; }
+    if (res.error) { refreshButton(); msg.textContent = res.error.message; return; }
     msg.textContent = 'Check ' + email + ' to confirm your address, then sign in from the game board.';
   });
 })();
