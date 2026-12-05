@@ -70,13 +70,14 @@ section.block.tight{padding:40px 0}
 .head{margin-bottom:32px}
 
 /* Landing */
-.hero{padding:76px 0 64px;display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.hero{padding:76px 0 64px;display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:stretch}
+.hero-side{display:flex;flex-direction:column;gap:16px}
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
 .hero-card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .hero-card .bar{background:var(--ink);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
 .hero-card .bar b{font-weight:600}
 .hero-card .body{padding:20px}
-.photo-spot{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;margin-bottom:16px;background:var(--ink);box-shadow:var(--shadow)}
+.photo-spot{position:relative;flex:1;min-height:420px;border-radius:16px;overflow:hidden;background:var(--ink);box-shadow:var(--shadow)}
 .photo-spot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
 .photo-spot img.on{opacity:1}
 .game-mini{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;background:#fcfdfc}
@@ -549,6 +550,7 @@ body.signed-in .band{display:none}
           '</div>' +
           '<p class="small" style="margin-top:14px">Free to browse. Photographers and coaches are reviewed before they can post or claim a team.</p>' +
         '</div>' +
+        '<div class="hero-side">' +
         '<div class="photo-spot" data-slideshow aria-label="Photos from Northwest Photography"><img src="photos/home-1.jpg" alt="Sports photograph by Northwest Photography" class="on" loading="lazy"><img src="photos/home-3.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-4.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-5.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-6.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-7.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"></div>' +
         '<aside class="hero-card" aria-label="Example listing">' +
           '<div class="bar"><b>Upcoming on the board</b><span>This week</span></div>' +
@@ -556,6 +558,7 @@ body.signed-in .band{display:none}
             '<div id="home-board"><div class="game-mini"><p class="d" style="margin:0">Loading upcoming games…</p></div></div>' +
           '</div>' +
         '</aside>' +
+        '</div>' +
       '</section>' +
     '</div>' +
 
