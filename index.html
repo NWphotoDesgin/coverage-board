@@ -649,10 +649,11 @@ body.signed-in .who{display:block}
 
   // ===== Admin: approvals =====
   async function approvalsView() {
-    var r = await sb.from('profiles').select('id,role,display_name,status,bio,portfolio_url,schools_sports,school,team,school_email,coach_role').neq('role', 'family').eq('status', 'pending').order('created_at');
-    if (r.error) return '<div class="empty">Could not load: ' + esc(r.error.message) + '</div>';
-    var rows = r.data || [];
-    var body = rows.length ? rows.map(function (x) {
+    var cols = 'id,role,display_name,status,bio,portfolio_url,schools_sports,school,team,school_email,coach_role';
+    var pend = await sb.from('profiles').select(cols).neq('role', 'family').eq('status', 'pending').order('created_at');
+    var done = await sb.from('profiles').select(cols).neq('role', 'family').in('status', ['approved', 'rejected']).order('display_name');
+    if (pend.error || done.error) return '<div class="empty">Could not load: ' + esc((pend.error || done.error).message) + '</div>';
+    function card(x) {
       var details = x.role === 'photographer'
         ? '<b>Portfolio:</b> ' + esc(x.portfolio_url || '—') + '<br><b>Bio:</b> ' + esc(x.bio || '—') + '<br><b>Schools and sports:</b> ' + esc(x.schools_sports || '—')
         : '<b>School / team name:</b> ' + esc(x.school || '—') + ' · <b>Team:</b> ' + esc(x.team || '—') + ' · <b>Role:</b> ' + esc(x.coach_role || '—');
@@ -664,8 +665,12 @@ body.signed-in .who{display:block}
         '<button class="btn dark sm" data-action="approve" data-id="' + x.id + '" data-value="rejected">Reject</button>' +
         '<button class="btn ghost sm" data-action="approve" data-id="' + x.id + '" data-value="pending">Set to pending</button></div>' +
         '<p class="msg" data-msg="' + x.id + '" role="status"></p></div>';
-    }).join('') : '<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
-    return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Admin</p><h2>Approvals</h2><p class="sub">Approve photographers and coaches before they post or claim teams.</p></div></div>' + body + '</div>';
+    }
+    var waiting = (pend.data || []).map(card).join('') || '<div class="empty"><strong>Nobody waiting</strong>Photographers and coaches will appear here when they sign up.</div>';
+    var decided = (done.data || []).map(card).join('') || '<div class="empty"><strong>No approved or rejected accounts yet</strong></div>';
+    return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">Admin</p><h2>Approvals</h2><p class="sub">Approve or reject photographers and coaches. Change any decision at any time below.</p></div></div>' +
+      '<h3 style="font:600 20px var(--display);margin:8px 0 12px">Waiting for review</h3>' + waiting +
+      '<h3 style="font:600 20px var(--display);margin:32px 0 12px">Approved and rejected</h3>' + decided + '</div>';
   }
 
   // ===== Account =====
@@ -674,6 +679,7 @@ body.signed-in .who{display:block}
     return '<div class="wrap" style="max-width:620px"><div class="pagehead"><div><p class="eyebrow">Account</p><h2>' + esc(profile.display_name || 'Your account') + '</h2></div></div>' +
       '<div class="panel"><p class="meta" style="margin:0 0 12px">Role: <strong style="color:var(--ink)">' + esc(ROLE_LABEL[profile.role] || profile.role) + '</strong></p>' +
       '<p class="meta" style="margin:0 0 18px">Status: ' + status + '</p>' +
+      (profile.status === 'rejected' ? '<div class="account-row" style="margin-bottom:12px"><button class="btn" data-action="reapply">Reapply for approval</button><p class="msg" data-msg="reapply-msg" role="status"></p></div>' : '') +
       '<div class="account-row"><button class="btn dark" data-action="signout">Sign out</button></div></div></div>';
   }
 
@@ -827,6 +833,12 @@ body.signed-in .who{display:block}
       var table = btn.getAttribute('data-kind') === 'req' ? 'requests' : 'team_shots';
       await sb.from(table).update({ done: btn.getAttribute('data-value') === '1' }).eq('id', btn.getAttribute('data-id'));
       render(); return;
+    }
+    if (action === 'reapply') {
+      btn.disabled = true;
+      var rp = await sb.rpc('reapply');
+      if (rp.error) { btn.disabled = false; setMsg('reapply-msg', rp.error.message, 'err'); return; }
+      await loadSession(); render(); return;
     }
     if (action === 'approve') {
       var up = await sb.from('profiles').update({ status: btn.getAttribute('data-value') }).eq('id', btn.getAttribute('data-id'));
