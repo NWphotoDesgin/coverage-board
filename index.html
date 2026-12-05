@@ -307,7 +307,7 @@ body.signed-in .band{display:none}
 <dialog id="report-dialog" aria-labelledby="report-title" style="max-width:480px;width:calc(100% - 32px);border:1px solid var(--border);border-radius:14px;padding:24px;background:var(--canvas);color:var(--ink)">
   <h3 id="report-title" style="font:600 22px var(--display);margin:0 0 10px">Report this post</h3>
   <p class="meta" style="margin:0 0 12px">Misuse of reports, such as false or bad-faith reports, may get your account banned.</p>
-  <textarea id="report-why" class="t" rows="3" placeholder="Why are you reporting this? (optional)" maxlength="500"></textarea>
+  <textarea id="report-why" class="t" rows="3" placeholder="e.g. This post uses wording that is hateful toward a team" maxlength="500"></textarea>
   <div class="row" style="margin-top:14px;justify-content:flex-end">
     <button type="button" class="btn ghost" id="report-cancel">Cancel</button>
     <button type="button" class="btn dark" id="report-send">Send report</button>
@@ -630,7 +630,7 @@ body.signed-in .band{display:none}
         '<button class="btn sm" data-action="open-thread" data-id="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Member') + '">Message</button></div>';
     }).join('') : '<p class="sub" style="margin:0">No conversations yet. Enter someone\'s 10-digit code below to start one.</p>';
     return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Messages</p><h2>Your conversations</h2><p class="sub">Find someone with their 10-digit code from their account page.</p></div></div>' +
-      '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="code-find" inputmode="numeric" maxlength="10" placeholder="10-digit code" style="max-width:240px"><button class="btn" data-action="find-code">Message</button></div><p class="msg" data-msg="code-msg" role="status"></p></div>' +
+      '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="code-find" inputmode="numeric" maxlength="10" placeholder="e.g. 4827193056" style="max-width:240px"><button class="btn" data-action="find-code">Message</button></div><p class="msg" data-msg="code-msg" role="status"></p></div>' +
       reqHtml + '<section class="dash-next">' + rows + '</section></div>';
   }
   function convKey(a, b) { return [a, b].sort().join('_'); }
@@ -666,7 +666,7 @@ body.signed-in .band{display:none}
     return '<div class="wrap" style="max-width:760px"><div class="pagehead"><div><p class="eyebrow">Messages</p><h2>' + esc(peerName) + '</h2></div>' +
       '<button class="btn ghost sm" data-go="messages">All messages</button></div>' +
       '<div class="panel" style="min-height:300px;max-height:60vh;overflow:auto"><div id="thread-list">' + listHtml + '</div></div>' +
-      '<div class="panel" style="margin-top:12px"><textarea class="t" id="msg-body" rows="3" maxlength="2000" placeholder="Write a message"></textarea>' +
+      '<div class="panel" style="margin-top:12px"><textarea class="t" id="msg-body" rows="3" maxlength="2000" placeholder="e.g. Hi, can you cover #23 on Friday? Thanks!"></textarea>' +
       '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><p class="meta" style="margin:0">If you are not connected yet, this sends a message request they can accept or decline.</p><div style="display:flex;gap:8px;align-items:center"><label class="btn ghost sm" style="cursor:pointer">Attach photo<input type="file" accept="image/jpeg,image/png,image/webp" data-attach-photo style="display:none"></label><button class="btn" data-action="send-msg">Send</button></div></div>' +
       '<p class="msg" data-msg="msg-status" role="status"></p></div></div>';
   }
@@ -748,7 +748,7 @@ body.signed-in .band{display:none}
         '<div class="pagehead"><div><p class="eyebrow">Game board</p><h2>Upcoming games</h2>' +
         '<p class="sub">See who is covering each game, then request coverage for your athlete by jersey number.</p></div></div>' +
         '<div class="toolbar"><label class="search" style="font-size:0"><span aria-hidden="true">⌕</span>' +
-          '<input id="q" type="search" placeholder="Search by school, team, date, or location" aria-label="Search games"></label></div>' +
+          '<input id="q" type="search" placeholder="e.g. Barrington, varsity football, Friday" aria-label="Search games"></label></div>' +
         '<div id="board-list" class="games"></div>' +
       '</div>';
   }
@@ -777,8 +777,8 @@ body.signed-in .band{display:none}
       actions = '<div class="box"><button class="btn" data-action="book-team" data-id="' + g.id + '">Book the full team</button></div>';
     } else if (profile && profile.role === 'family' && !g.wanted && left > 0) {
       actions = '<div class="box"><label for="j-' + g.id + '">Request coverage</label>' +
-        '<div class="row"><input class="t" id="j-' + g.id + '" inputmode="numeric" placeholder="Jersey #" aria-label="Jersey number">' +
-        '<input class="t" id="a-' + g.id + '" placeholder="Athlete first name" aria-label="Athlete first name">' +
+        '<div class="row"><input class="t" id="j-' + g.id + '" inputmode="numeric" placeholder="e.g. 23" aria-label="Jersey number">' +
+        '<input class="t" id="a-' + g.id + '" placeholder="e.g. Maya" aria-label="Athlete first name">' +
         '<button class="btn" data-action="request" data-id="' + g.id + '">Request</button></div></div>';
     } else if (profile && profile.role === 'family' && !g.wanted && left === 0) {
       actions = '<div class="box"><span class="chip dark" style="align-self:flex-start">This game is full</span></div>';
@@ -829,11 +829,11 @@ body.signed-in .band{display:none}
       '<div class="pagehead"><div><p class="eyebrow">Photographer</p><h2>Post a game you will cover</h2><p class="sub">Families and coaches see this on the board right away.</p></div></div>' +
       '<div class="panel" style="margin:0 0 16px;border-left:4px solid var(--ink)"><p class="meta" style="margin:0"><strong style="color:var(--ink)">Before you post:</strong> make sure you have permission from the athletic director or the school before attending and photographing a game.</p></div>' +
       '<form class="panel" id="post-form"><div class="form-grid">' +
-        '<div><label class="f" for="p-s">School</label><input class="t" id="p-s" required></div>' +
+        '<div><label class="f" for="p-s">School</label><input class="t" id="p-s" placeholder="e.g. Barrington High School" required></div>' +
         '<div><label class="f" for="p-t">Team</label><input class="t" id="p-t" placeholder="e.g. Varsity football" required></div>' +
         '<div><label class="f" for="p-d">Date</label><input class="t" id="p-d" type="date" required></div>' +
         '<div><label class="f" for="p-tm">Start time</label><input class="t" id="p-tm" type="time" required></div>' +
-        '<div class="full"><label class="f" for="p-l">Location</label><input class="t" id="p-l" required></div>' +
+        '<div class="full"><label class="f" for="p-l">Location</label><input class="t" id="p-l" placeholder="e.g. Barrington HS Stadium, 616 W Main St" required></div>' +
         '<div class="full"><label class="f" for="p-opp">Opponent (optional)</label><input class="t" id="p-opp" placeholder="e.g. Fremd Varsity football"></div>' +
         '<div><label class="f" for="p-c">Athletes you can cover</label><input class="t" id="p-c" type="number" min="1" value="8" required></div>' +
         '<div class="full"><label class="f" for="p-u">Portfolio link</label><input class="t" id="p-u" type="url" placeholder="https://nwphoto.design"></div>' +
@@ -876,8 +876,8 @@ body.signed-in .band{display:none}
       rows + '<div class="row" style="margin-top:12px"><button class="btn" data-action="save-packages">Save packages</button></div><p class="msg" data-msg="pkg-msg" role="status"></p>' +
       '<h2 style="margin-top:36px">Your custom packages</h2>' + customRows +
       '<div class="panel" style="margin-top:12px"><label class="f" for="cp-name" style="margin-top:0">Package name</label><input class="t" id="cp-name" maxlength="80" placeholder="e.g. Playoff game package">' +
-      '<label class="f" for="cp-desc">What it includes</label><textarea class="t" id="cp-desc" rows="2" placeholder="Describe the coverage"></textarea>' +
-      '<label class="f" for="cp-price">Price (USD, blank = free)</label><input class="t" id="cp-price" type="number" min="0" style="max-width:220px">' +
+      '<label class="f" for="cp-desc">What it includes</label><textarea class="t" id="cp-desc" rows="2" placeholder="e.g. Senior night ceremony and a team huddle, about 40 photos"></textarea>' +
+      '<label class="f" for="cp-price">Price (USD, blank = free)</label><input class="t" id="cp-price" type="number" min="0" placeholder="e.g. 40" style="max-width:220px">' +
       '<div class="row" style="margin-top:12px"><button class="btn" data-action="add-custom">Add custom package</button></div><p class="msg" data-msg="cp-msg" role="status"></p></div></div>';
   }
 
@@ -889,11 +889,11 @@ body.signed-in .band{display:none}
       '<p class="sub">' + who + ' can post a game nobody has booked yet. Local photographers can respond.</p></div></div>' +
       (profile.role === 'coach' && !isApproved() ? '<div class="notice">Your coach account is pending review. Posting unlocks once it is approved.</div>' : '') +
       '<form class="panel" id="wanted-form"><div class="form-grid">' +
-        '<div><label class="f" for="w-s">School</label><input class="t" id="w-s" required></div>' +
+        '<div><label class="f" for="w-s">School</label><input class="t" id="w-s" placeholder="e.g. Fremd High School" required></div>' +
         '<div><label class="f" for="w-t">Team</label><input class="t" id="w-t" placeholder="e.g. Girls soccer JV" required></div>' +
         '<div><label class="f" for="w-d">Date</label><input class="t" id="w-d" type="date" required></div>' +
         '<div><label class="f" for="w-tm">Start time</label><input class="t" id="w-tm" type="time" required></div>' +
-        '<div class="full"><label class="f" for="w-l">Location</label><input class="t" id="w-l" required></div>' +
+        '<div class="full"><label class="f" for="w-l">Location</label><input class="t" id="w-l" placeholder="e.g. Fremd HS Gym, Palatine" required></div>' +
         '<div class="full"><label class="f" for="w-c">Athletes to shoot</label><input class="t" id="w-c" type="number" min="1" value="8" required></div>' +
       '</div><div class="row" style="margin-top:20px"><button class="btn dark" type="submit">Post coverage wanted</button></div>' +
       '<p class="msg" id="wanted-msg" role="status"></p></form></div>';
@@ -1104,7 +1104,7 @@ body.signed-in .band{display:none}
       f('Name', 'pf-name', profile.display_name, 'Your name or studio name') +
       '<div style="height:12px"></div>' + f('City or town', 'pf-city', profile.city, 'e.g. Barrington') +
       '<div style="height:12px"></div>' + f('Portfolio link', 'pf-portfolio', profile.portfolio_url, 'https://your-portfolio.com') +
-      '<div style="height:12px"></div><label class="field" for="pf-bio">Bio</label><textarea class="t" id="pf-bio" rows="4" maxlength="600" placeholder="Who you are and the work you do">' + esc(profile.bio || '') + '</textarea>' +
+      '<div style="height:12px"></div><label class="field" for="pf-bio">Bio</label><textarea class="t" id="pf-bio" rows="4" maxlength="600" placeholder="e.g. Sports photographer covering Barrington and Fremd home games since 2024">' + esc(profile.bio || '') + '</textarea>' +
       '<div style="height:12px"></div><label class="field" for="pf-sports">Schools and sports you cover</label><textarea class="t" id="pf-sports" rows="2" placeholder="e.g. Barrington football, Fremd tennis">' + esc(profile.schools_sports || '') + '</textarea>' +
       '<div class="row" style="margin-top:16px"><button class="btn" data-action="save-profile">Save profile</button></div>' +
       '<p class="msg" data-msg="profile-msg" role="status"></p></div>' +
