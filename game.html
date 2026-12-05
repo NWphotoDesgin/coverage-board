@@ -145,6 +145,20 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     var dt = new Date(d + 'T' + (t || '12:00') + ':00');
     return dt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + (t ? ' · ' + dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
   }
+  document.addEventListener('click', async function (e) {
+    var a = e.target.closest('[data-report-game]');
+    if (!a) return;
+    e.preventDefault();
+    var s = await sb.auth.getSession();
+    if (!s.data || !s.data.session) { alert('Sign in to report a post.'); return; }
+    var why = window.prompt('Why are you reporting this post? (optional)', '');
+    if (why === null) return;
+    var rr = await sb.rpc('report_content', { p_kind: 'game', p_target: a.getAttribute('data-report-game'), p_reason: why });
+    if (rr.error) { alert(rr.error.message); return; }
+    a.textContent = 'Reported';
+    a.style.pointerEvents = 'none';
+  });
+
   function fail(msg) { app.innerHTML = '<div class="empty"><strong>' + esc(msg) + '</strong><a href="board.html">Back to the game board</a></div>'; }
 
   var id = new URLSearchParams(location.search).get('id');
@@ -170,6 +184,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
     var poster = g.poster_name ? '<div class="card"><p class="eyebrow" style="margin-bottom:6px">' + (g.poster_role === 'photographer' ? 'Posted by photographer' : g.poster_role === 'coach' ? 'Posted by coach' : 'Posted by athlete or family') + '</p>' +
       '<strong style="font-size:18px">' + esc(g.poster_name) + '</strong>' +
       (g.photographer_id ? '<p style="margin:12px 0 0"><a href="index.html#msg=' + esc(g.photographer_id) + '&name=' + encodeURIComponent(g.poster_name) + '">Message poster</a></p>' : '') +
+      '<p style="margin:12px 0 0"><a href="#" data-report-game="' + esc(g.id) + '">Report this post</a></p>' +
       (g.poster_bio ? '<p class="meta" style="margin-top:8px">' + esc(g.poster_bio) + '</p>' : '') +
       (g.poster_portfolio ? '<p style="margin:12px 0 0"><a href="' + esc(g.poster_portfolio) + '" target="_blank" rel="noopener">View the portfolio</a></p>' : '') + '</div>' : '';
 

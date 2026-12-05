@@ -224,9 +224,10 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
   }
   function actionCell(g) {
     var details = '<a href="game.html?id=' + esc(g.id) + '">View details</a>';
-    if (!g.wanted && Math.max(0, g.capacity - g.requests_count) === 0) return details + '<br><span class="chip dark">Full</span>';
+    var report = '<br><a href="#" data-report-game="' + esc(g.id) + '">Report post</a>';
+    if (!g.wanted && Math.max(0, g.capacity - g.requests_count) === 0) return details + '<br><span class="chip dark">Full</span>' + report;
     return details + '<br><a href="index.html">Sign in to request</a>' +
-      (g.photographer_id ? '<br><a href="index.html#msg=' + esc(g.photographer_id) + '&name=' + encodeURIComponent(g.poster_name || 'Poster') + '">Message poster</a>' : '');
+      (g.photographer_id ? '<br><a href="index.html#msg=' + esc(g.photographer_id) + '&name=' + encodeURIComponent(g.poster_name || 'Poster') + '">Message poster</a>' : '') + report;
   }
   function row(g) {
     return '<div class="row">' +
@@ -268,6 +269,20 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
       document.querySelectorAll('[data-filter]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
       render();
     });
+  });
+
+  document.addEventListener('click', async function (e) {
+    var a = e.target.closest('[data-report-game]');
+    if (!a) return;
+    e.preventDefault();
+    var s = await sb.auth.getSession();
+    if (!s.data || !s.data.session) { alert('Sign in to report a post.'); return; }
+    var why = window.prompt('Why are you reporting this post? (optional)', '');
+    if (why === null) return;
+    var rr = await sb.rpc('report_content', { p_kind: 'game', p_target: a.getAttribute('data-report-game'), p_reason: why });
+    if (rr.error) { alert(rr.error.message); return; }
+    a.textContent = 'Reported';
+    a.style.pointerEvents = 'none';
   });
 
   sb.auth.getSession().then(function (s) {
