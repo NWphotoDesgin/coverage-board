@@ -76,7 +76,7 @@ h2{font:600 22px 'Newsreader',Georgia,serif;margin:28px 0 10px}
         (g.plan_wants ? '<p style="margin:0 0 12px"><strong>What the photographer wants to cover</strong><br>' + esc(g.plan_wants) + '</p>' : '') +
         (g.plan_provides ? '<p style="margin:0"><strong>What they will provide</strong><br>' + esc(g.plan_provides) + '</p>' : '') +
       '</div>' : '';
-    var poster = g.poster_name ? '<div class="card"><p class="eyebrow" style="margin-bottom:6px">' + (g.poster_role === 'photographer' ? 'Photographer' : g.poster_role === 'coach' ? 'Posted by a coach' : 'Posted by a parent or family') + '</p>' +
+    var poster = g.poster_name ? '<div class="card"><p class="eyebrow" style="margin-bottom:6px">' + (g.poster_role === 'photographer' ? 'Posted by photographer' : g.poster_role === 'coach' ? 'Posted by coach' : 'Posted by athlete or family') + '</p>' +
       '<strong style="font-size:18px">' + esc(g.poster_name) + '</strong>' +
       (g.poster_bio ? '<p class="meta" style="margin-top:8px">' + esc(g.poster_bio) + '</p>' : '') +
       (g.poster_portfolio ? '<p style="margin:12px 0 0"><a href="' + esc(g.poster_portfolio) + '" target="_blank" rel="noopener">View the portfolio</a></p>' : '') + '</div>' : '';

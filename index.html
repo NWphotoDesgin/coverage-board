@@ -277,7 +277,7 @@ body.signed-in .who{display:block}
     var role = g.poster_role || 'family';
     var name = g.poster_name || (role === 'family' ? 'A parent or family' : 'Unnamed');
     var avatarClass = role === 'coach' ? 'coach' : role === 'family' ? 'family' : '';
-    var detail = role === 'photographer' ? 'Photographer' : role === 'coach' ? 'Coach' : 'Parent or family';
+    var detail = role === 'photographer' ? 'Photographer' : role === 'coach' ? 'Coach' : 'Athlete or family';
     return '<div class="poster"><span class="avatar ' + avatarClass + '">' + esc(initials(name)) + '</span>' +
       '<div><strong>' + esc(name) + '</strong><small>Posted by ' + esc(detail.toLowerCase()) + '</small></div></div>';
   }
@@ -401,7 +401,7 @@ body.signed-in .who{display:block}
           '<div class="bar"><b>Upcoming on the board</b><span>This week</span></div>' +
           '<div class="body">' +
             '<div class="game-mini"><span class="chip ok">Photographer booked</span><p class="t" style="margin:8px 0 2px">Barrington vs. Fremd</p><p class="d" style="margin:0">Friday · 7:00 PM · Barrington High School</p><p class="d" style="margin:6px 0 0">Posted by Northwest Photography</p></div>' +
-            '<div class="game-mini"><span class="chip warn">Coverage wanted</span><p class="t" style="margin:8px 0 2px">Hersey girls soccer JV</p><p class="d" style="margin:0">Saturday · 10:00 AM · Hersey High School</p><p class="d" style="margin:6px 0 0">Posted by a coach</p></div>' +
+            '<div class="game-mini"><span class="chip warn">Coverage wanted</span><p class="t" style="margin:8px 0 2px">Hersey girls soccer JV</p><p class="d" style="margin:0">Saturday · 10:00 AM · Hersey High School</p><p class="d" style="margin:6px 0 0">Posted by coach</p></div>' +
           '</div>' +
         '</aside>' +
       '</section>' +
@@ -438,7 +438,7 @@ body.signed-in .who{display:block}
         '<div class="facts">' +
           '<div class="fact"><b>2026</b><span>IHSA State Photojournalism Champion</span></div>' +
           '<div class="fact"><b>2.5M+</b><span>Social media views</span></div>' +
-          '<div class="fact"><b>Mar 2024</b><span>Founded in Barrington, IL</span></div>' +
+          '<div class="fact"><b>Mar 2024</b><span>Founded in Barrington, Illinois</span></div>' +
           '<div class="fact"><b>Best of</b><span>Barrington recognition</span></div>' +
         '</div>' +
         '<p class="small" style="margin-top:16px">Recent work has been featured by IHSA, Sloche, and Offszn, and published by Hollywood Chicago and Fox Valley TV. See more at <a href="https://nwphoto.design" target="_blank" rel="noopener">nwphoto.design</a>.</p>' +
