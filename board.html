@@ -231,6 +231,11 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 .seg{background:transparent !important;border:0 !important;border-radius:0;overflow:visible}
 .list>.empty{grid-column:1/-1;text-align:left;padding:40px 0;max-width:640px;border:0;border-top:0}
 .foot{max-width:none !important;margin:0 !important;padding:24px max(22px,calc((100vw - 1276px)/2)) !important}
+
+/* Signed-out preview: sample games under the sign-in message */
+.example-label{grid-column:1/-1;margin:8px 0 0;padding-top:24px;border-top:2px solid #1C1C1A;font-size:14px;color:#1C1C1A}
+.example-label span{display:inline-block;border:1.5px solid #1C1C1A;border-radius:999px;padding:4px 12px;margin-right:8px;font-weight:600}
+.example-games{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 40px;opacity:.85;pointer-events:none;user-select:none}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
@@ -409,7 +414,15 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 
   sb.auth.getSession().then(function (s) {
     if (!s.data || !s.data.session) {
-      list.innerHTML = '<div class="empty"><strong>Sign in to see the full game board</strong>Create a free account or sign in to see every upcoming game, who is covering it, and the teams that need photos.<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="signup.html">Create account</a><a class="btn ghost" href="index.html">Sign in</a></div></div>';
+      function ahead(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+      var examples = [
+        { id: 'ex1', school: 'Riverside High School', opponent: 'Oak Valley', team: 'Varsity boys basketball', game_date: ahead(4), game_time: '19:00', location: 'Riverside HS Main Gym', plan_wants: 'Senior night ceremony, tip-off, and action shots of every athlete.', plan_provides: 'Edited gallery within 72 hours.', packages: [{ id: 'single-athlete-game', name: 'Single athlete', price_cents: 4500 }, { id: 'full-team', name: 'Full team', price_cents: 30000 }], poster_role: 'photographer', poster_name: 'Sample Photo Co.', price_cents: 4500, capacity: 10, requests_count: 6, wanted: false, photographer_id: null },
+        { id: 'ex2', school: 'Lakeview High School', opponent: 'North Ridge', team: 'Varsity girls volleyball', game_date: ahead(6), game_time: '18:30', location: 'Lakeview Field House', plan_wants: 'Serves, blocks, and bench reactions.', packages: [{ id: 'single-athlete-game', name: 'Single athlete', price_cents: 4000 }], poster_role: 'photographer', poster_name: 'Example Sports Media', price_cents: 4000, capacity: 8, requests_count: 2, wanted: false, photographer_id: null },
+        { id: 'ex3', school: 'Hillcrest High School', opponent: 'Westfield', team: 'JV girls basketball', game_date: ahead(9), game_time: '17:00', location: 'Hillcrest Auxiliary Gym', plan_wants: 'Looking for a photographer for a first varsity call-up.', packages: [], poster_role: 'family', poster_name: 'A parent', price_cents: 0, capacity: 8, requests_count: 0, wanted: true, photographer_id: null }
+      ];
+      list.innerHTML = '<div class="empty"><strong>Sign in to see the full game board</strong>Create a free account or sign in to see every upcoming game, who is covering it, and the teams that need photos.<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="signup.html">Create account</a><a class="btn ghost" href="index.html">Sign in</a></div></div>' +
+        '<p class="example-label"><span>Example games</span> These are samples of what the board looks like once you sign in.</p>' +
+        '<div class="example-games" aria-hidden="true" inert>' + examples.map(row).join('') + '</div>';
       document.getElementById('count').textContent = '';
       return;
     }
