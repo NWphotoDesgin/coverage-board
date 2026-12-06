@@ -310,6 +310,23 @@ body.signed-in .band{display:none}
 @keyframes band-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion: reduce){.band-track{animation:none}}
 .brand-img{width:34px;height:34px;border-radius:8px;flex:0 0 auto;display:block}
+
+:root{--green:#8DBB36}
+.btn.green{background:var(--green);color:var(--ink);border-color:var(--green)}
+.btn.green:hover{background:#7aa42e;filter:none}
+.gm-date{background:var(--green);color:var(--ink)}
+.hero-card .bar{background:var(--green);color:var(--ink)}
+.screen-hero{position:relative;width:100vw;margin-left:calc(50% - 50vw);height:min(92vh,900px);min-height:560px;overflow:hidden;background:var(--ink);color:#fff}
+.screen-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+.screen-hero img.on{opacity:1}
+.screen-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.45) 50%,rgba(0,0,0,.15) 100%)}
+.screen-hero .copy{position:absolute;z-index:2;left:50%;transform:translateX(-50%);width:min(1320px,calc(100% - 44px));bottom:72px}
+.screen-hero .eyebrow{color:var(--green)}
+.screen-hero h1{font-family:var(--display);color:var(--green);font-size:clamp(40px,6.4vw,92px);line-height:1;letter-spacing:0;text-transform:uppercase;max-width:12ch;margin:0}
+.screen-hero .btn.ghost{color:#fff;border-color:#fff;box-shadow:none}
+.screen-hero .btn.ghost:hover{background:rgba(255,255,255,.12)}
+.screen-hero .hero-actions{margin-top:30px}
+@media (max-width:640px){.screen-hero{height:86vh;min-height:520px}.screen-hero .copy{bottom:48px}.screen-hero h1{font-size:40px}}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
@@ -591,20 +608,25 @@ body.signed-in .band{display:none}
   }
   function homeView() {
     return '' +
+    '<section class="screen-hero" data-slideshow aria-label="Photos from Northwest Photography">' + '<img src="photos/home-1.jpg" alt="Sports photograph by Northwest Photography" class="on" loading="lazy"><img src="photos/home-3.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-4.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-5.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-6.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-7.jpg" alt="Sports photograph by Northwest Photography" loading="lazy">' +
+      '<div class="copy">' +
+        '<p class="eyebrow">Sports photo coverage, on one board</p>' +
+        '<h1>Know who is shooting your game before tip-off.</h1>' +
+        '<div class="hero-actions">' +
+          '<button class="btn lg green" data-go="signup">Create an account</button>' +
+          '<button class="btn lg ghost" data-go="board">Browse the board</button>' +
+        '</div>' +
+      '</div>' +
+    '</section>' +
     '<div class="wrap">' +
       '<section class="hero">' +
         '<div>' +
-          '<p class="eyebrow">Sports photo coverage, on one board</p>' +
-          '<h1>Know who is shooting your game before tip-off.</h1>' +
+          '<p class="eyebrow">How it works</p>' +
+          '<h2>Coverage for every game, on one board.</h2>' +
           '<p class="lede">Photographers post the games they will cover. Coaches and parents can see who is coming and ask for coverage they need, like a senior night or a player’s milestone. Families get their gallery afterward.</p>' +
-          '<div class="hero-actions">' +
-            '<button class="btn lg" data-go="signup">Create an account</button>' +
-            '<button class="btn lg ghost" data-go="board">Browse the board</button>' +
-          '</div>' +
           '<p class="small" style="margin-top:14px">Free to browse. Photographers and coaches are reviewed before they can post or claim a team.</p>' +
         '</div>' +
         '<div class="hero-side">' +
-        '<div class="photo-spot" data-slideshow aria-label="Photos from Northwest Photography"><img src="photos/home-1.jpg" alt="Sports photograph by Northwest Photography" class="on" loading="lazy"><img src="photos/home-3.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-4.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-5.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-6.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/home-7.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"></div>' +
         '<aside class="hero-card" aria-label="Example listing">' +
           '<div class="bar"><b>Upcoming on the board</b><span>This week</span></div>' +
           '<div class="body">' +
