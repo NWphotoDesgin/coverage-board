@@ -568,6 +568,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     var cls = role === 'photographer' ? 'photo' : role === 'coach' ? 'coach' : 'family';
     return '<div class="posted-by ' + cls + '"><span>' + esc(label) + '</span><b>' + esc(g.poster_name || 'Unnamed') + '</b></div>';
   }
+  function pkgNames(a) { var p = a.packages || []; return p.length ? p.map(function (x) { return x.name + ' ($' + (x.price_cents / 100).toFixed(0) + ')'; }).join(', ') : ''; }
   function roleChip(g) {
     if (g.wanted) return '<span class="chip warn">Coverage wanted</span>';
     return '<span class="chip ok">Photographer booked</span>';
@@ -669,7 +670,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     if (profile.is_admin) card('approvals', 'Admin', 'Approve or reject new photographer and coach sign-ups.');
     card('account', 'Your account', 'Profile and sign out.');
     var appsForMe = [], myApps = [];
-    var apq = await sb.from('applications').select('id,price_cents,details,status,game_id,photographer_id,games(school,team,game_date,game_time,photographer_id),applicant:profiles!applications_photographer_id_fkey(display_name,username)').order('created_at', { ascending: false });
+    var apq = await sb.from('applications').select('id,price_cents,details,packages,status,game_id,photographer_id,games(school,team,game_date,game_time,photographer_id),applicant:profiles!applications_photographer_id_fkey(display_name,username)').order('created_at', { ascending: false });
     if (!apq.error) {
       var allApps = apq.data || [];
       appsForMe = allApps.filter(function (a) { return a.games && a.games.photographer_id === profile.id; });
@@ -710,7 +711,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         var dd = gm.game_date ? new Date(gm.game_date + 'T' + (gm.game_time ? String(gm.game_time).slice(0, 5) : '12:00') + ':00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
         var chipA = a.status === 'approved' ? '<span class="chip ok">Approved</span>' : a.status === 'declined' ? '<span class="chip dark">Declined</span>' : '<span class="chip warn">Waiting for your reply</span>';
         var btnsA = a.status === 'pending' ? '<button class="btn sm dark" data-action="app-approve" data-id="' + esc(a.id) + '">Approve</button> <button class="btn sm ghost" data-action="app-decline" data-id="' + esc(a.id) + '">Decline</button>' : '';
-        return '<div class="dash-row"><div><strong>' + esc(nm) + '</strong> · ' + esc(gm.school || 'Game') + '<br><span>' + esc(dd) + ' · $' + (a.price_cents / 100).toFixed(0) + '</span><br><span>' + esc(a.details) + '</span></div>' +
+        return '<div class="dash-row"><div><strong>' + esc(nm) + '</strong> · ' + esc(gm.school || 'Game') + '<br><span>' + esc(dd) + ' · $' + (a.price_cents / 100).toFixed(0) + '</span><br><span>' + esc(pkgNames(a)) + '</span>' + (a.details ? '<br><span>' + esc(a.details) + '</span>' : '') + '</div>' +
           '<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + chipA + btnsA + '</span></div>';
       }).join('');
     }
@@ -933,6 +934,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 
   // ===== Board =====
   var boardCache = [];
+  var myPackageChoices = [];
   var galleryGameId = null;
   document.addEventListener('change', async function (e) {
     var att = e.target.closest && e.target.closest('[data-attach-photo]');
@@ -982,6 +984,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     var r = await sb.from('game_board').select('*').order('game_date').order('game_time');
     if (r.error) return '<div class="empty"><strong>Could not load games</strong>' + esc(r.error.message) + '</div>';
     boardCache = r.data || [];
+    myPackageChoices = (profile && profile.role === 'photographer' && isApproved()) ? await loadPackageChoices() : [];
     return '' +
       '<div class="wrap">' +
         '<div class="pagehead"><div><p class="eyebrow">Game board</p><h2>Upcoming games</h2>' +
@@ -1024,11 +1027,16 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     } else if (profile && profile.role === 'coach' && isApproved() && !g.wanted) {
       actions = '<div class="box"><div class="row"><button class="btn dark sm" data-action="claim" data-key="' + esc(g.school) + '|' + esc(g.team) + '">Claim this team</button></div></div>';
     } else if (profile && profile.role === 'photographer' && isApproved() && g.wanted && g.photographer_id !== session.user.id) {
+      var mine = myPackageChoices || [];
+      var pkgPicks = mine.length ? mine.map(function (x) {
+        return '<label class="pkg-pick"><input type="checkbox" class="apkg" value="' + esc(x.id) + '"><span><strong>' + esc(x.name) + '</strong> · ' + (x.price_cents ? '$' + (x.price_cents / 100).toFixed(0) : 'Free') + '</span></label>';
+      }).join('') : '<p class="meta" style="margin:0">You have no packages yet. <button class="btn sm ghost" data-go="packages">Set up my packages</button></p>';
       actions = '<div class="box"><p style="margin:0;font-weight:600">Apply to take this game</p>' +
-        '<div class="applyform" id="ap-' + g.id + '" style="display:grid;gap:6px;margin-top:8px">' +
-        '<label for="apr-' + g.id + '">Your price for this game (dollars)</label><input class="t" id="apr-' + g.id + '" type="number" min="1" max="5000" placeholder="e.g. 150">' +
-        '<label for="apd-' + g.id + '">Your pricing and details</label><textarea class="t" id="apd-' + g.id + '" rows="3" maxlength="1000" placeholder="e.g. Full game coverage with 40+ edited photos within 3 days. Packages: single athlete $25, full team $150."></textarea>' +
-        '<div class="row"><button class="btn" data-action="apply-send" data-id="' + g.id + '">Send application</button></div><p class="msg" data-msg="ap-msg-' + g.id + '" role="status"></p></div></div>';
+        '<div class="applyform" id="ap-' + g.id + '" style="display:grid;gap:8px;margin-top:8px">' +
+        '<p class="meta" style="margin:0">Choose the packages you will offer for this game.</p>' + pkgPicks +
+        '<label for="apd-' + g.id + '">Notes for this game (optional)</label><textarea class="t" id="apd-' + g.id + '" rows="2" maxlength="1000" placeholder="e.g. Covering both teams, 40+ edited photos within 3 days."></textarea>' +
+        (mine.length ? '<div class="row"><button class="btn" data-action="apply-send" data-id="' + g.id + '">Send application</button></div>' : '') +
+        '<p class="msg" data-msg="ap-msg-' + g.id + '" role="status"></p></div></div>';
     } else if (!profile) {
       actions = '<div class="box"><button class="btn ghost sm" data-go="signin" style="align-self:flex-start">Sign in to request coverage</button></div>';
     }
@@ -1734,14 +1742,18 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     }
     if (action === 'apply-send') {
       var agid = btn.getAttribute('data-id');
-      var priceRaw = v('apr-' + agid).trim(), detailsRaw = v('apd-' + agid).trim();
-      if (!priceRaw || !detailsRaw) { setMsg('ap-msg-' + agid, 'Enter your price and your details.', 'err'); return; }
-      if (priceProblem(priceRaw) || Number(priceRaw) <= 0) { setMsg('ap-msg-' + agid, 'Enter a price between $1 and $5,000.', 'err'); return; }
+      var box = document.getElementById('ap-' + agid);
+      var picked = box ? Array.prototype.map.call(box.querySelectorAll('input.apkg:checked'), function (i) { return i.value; }) : [];
+      var notes = v('apd-' + agid).trim();
+      if (!picked.length) { setMsg('ap-msg-' + agid, 'Choose at least one package.', 'err'); return; }
+      var chosen = (myPackageChoices || []).filter(function (x) { return picked.indexOf(x.id) !== -1; })
+        .map(function (x) { return { id: x.id, name: x.name, price_cents: x.price_cents || 0 }; });
+      var total = chosen.reduce(function (t, x) { return t + x.price_cents; }, 0);
       btn.disabled = true;
-      var ap1 = await sb.from('applications').insert({ game_id: agid, photographer_id: profile.id, price_cents: Math.round(Number(priceRaw) * 100), details: detailsRaw });
+      var ap1 = await sb.from('applications').insert({ game_id: agid, photographer_id: profile.id, price_cents: total, details: notes, packages: chosen });
       btn.disabled = false;
       if (ap1.error) { setMsg('ap-msg-' + agid, /duplicate/i.test(ap1.error.message) ? 'You already applied for this game.' : ap1.error.message, 'err'); return; }
-      setMsg('ap-msg-' + agid, 'Application sent. The person who posted the game will review your price and details.', 'ok');
+      setMsg('ap-msg-' + agid, 'Application sent with ' + chosen.length + (chosen.length === 1 ? ' package' : ' packages') + '. The person who posted the game will review it.', 'ok');
       return;
     }
     if (action === 'app-approve' || action === 'app-decline') {
