@@ -1024,8 +1024,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     } else if (profile && profile.role === 'coach' && isApproved() && !g.wanted) {
       actions = '<div class="box"><div class="row"><button class="btn dark sm" data-action="claim" data-key="' + esc(g.school) + '|' + esc(g.team) + '">Claim this team</button></div></div>';
     } else if (profile && profile.role === 'photographer' && isApproved() && g.wanted && g.photographer_id !== session.user.id) {
-      actions = '<div class="box"><button class="btn sm" data-action="apply-open" data-id="' + g.id + '" style="align-self:flex-start">Apply to take this game</button>' +
-        '<div class="applyform" id="ap-' + g.id + '" hidden style="display:grid;gap:6px;margin-top:12px">' +
+      actions = '<div class="box"><p style="margin:0;font-weight:600">Apply to take this game</p>' +
+        '<div class="applyform" id="ap-' + g.id + '" style="display:grid;gap:6px;margin-top:8px">' +
         '<label for="apr-' + g.id + '">Your price for this game (dollars)</label><input class="t" id="apr-' + g.id + '" type="number" min="1" max="5000" placeholder="e.g. 150">' +
         '<label for="apd-' + g.id + '">Your pricing and details</label><textarea class="t" id="apd-' + g.id + '" rows="3" maxlength="1000" placeholder="e.g. Full game coverage with 40+ edited photos within 3 days. Packages: single athlete $25, full team $150."></textarea>' +
         '<div class="row"><button class="btn" data-action="apply-send" data-id="' + g.id + '">Send application</button></div><p class="msg" data-msg="ap-msg-' + g.id + '" role="status"></p></div></div>';
