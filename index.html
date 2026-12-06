@@ -462,6 +462,14 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .ph .gact.ph-act{flex-direction:row;flex-wrap:wrap;margin-top:auto}
 .ph .gact .btn.ghost{text-decoration:none}
 .games{margin-bottom:72px}
+
+/* Signed-in forms everywhere: underline fields, square text areas, pill selects */
+#app input.t:not([type=checkbox]):not([type=radio]):not([type=file]){border:0 !important;border-bottom:2px solid #1C1C1A !important;border-radius:0 !important;background:transparent !important;padding:10px 0 !important;box-shadow:none !important;font-size:16px}
+#app input.t:focus,#app textarea.t:focus{outline:none;border-bottom-color:#8DBB36 !important}
+#app textarea.t{border:1px solid #1C1C1A !important;border-radius:0 !important;background:transparent !important;padding:12px !important}
+#app select.t{border:1.5px solid #1C1C1A !important;border-radius:999px !important;background:transparent !important;padding:9px 14px !important}
+#app label.f,#app label.field{color:#1C1C1A}
+#app .row{gap:16px}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
@@ -1137,7 +1145,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         '<div><label class="f" for="w-tm">Start time</label><input class="t" id="w-tm" type="time" required></div>' +
         '<div class="full"><label class="f" for="w-l">Location</label><input class="t" id="w-l" placeholder="e.g. Westside HS Gym, Springfield" required></div>' +
         '<div class="full"><label class="f" for="w-c">Athletes to shoot</label><input class="t" id="w-c" type="number" min="1" value="8" required></div>' +
-      '</div><div class="row" style="margin-top:20px"><button class="btn dark" type="submit">Post coverage wanted</button></div>' +
+      '</div><div class="row" style="margin-top:20px"><button class="btn" type="submit">Post coverage wanted</button></div>' +
       '<p class="msg" id="wanted-msg" role="status"></p></form></div>';
   }
 
