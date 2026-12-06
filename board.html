@@ -200,6 +200,20 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 .btn.ghost{background:transparent;color:#1C1C1A;border:1px solid #1C1C1A}
 .gm-date{background:#8DBB36;color:#1C1C1A}
 .chip.ok{background:#8DBB36;border-color:#8DBB36}
+
+/* Game board pass: headline, underline search, pill filters, rule-separated cards */
+.hero{border-top:2px solid #1C1C1A;padding-top:26px}
+.hero h1{font:400 clamp(46px,6.4vw,84px)/0.98 var(--display);text-transform:none;letter-spacing:0;color:#1C1C1A}
+.hero p{font-size:18px;line-height:1.55;max-width:34em;margin:18px 0 0}
+.tools{background:transparent;border-bottom:0;position:static;padding-top:22px}
+.tools input[type=search]{border:0;border-bottom:2px solid #1C1C1A;border-radius:0;background:transparent;font-size:19px;padding:10px 0;flex:1 1 420px}
+.tools input[type=search]:focus{outline:none;border-bottom-color:#8DBB36}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{border-radius:999px;border:1.5px solid #1C1C1A;background:transparent;color:#1C1C1A;padding:8px 14px;font:600 13px/1 system-ui,"Helvetica Neue",Arial,sans-serif;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#8DBB36;border-color:#8DBB36}
+.gcard{background:transparent;border:0;border-top:1px solid #1C1C1A;border-radius:0;padding:24px 0;gap:14px}
+.gdate{background:#8DBB36;color:#1C1C1A;border-radius:0}
+.list{gap:0 40px}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
