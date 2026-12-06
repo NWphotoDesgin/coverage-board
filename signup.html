@@ -254,7 +254,8 @@ input.t,select.t,textarea.t{background:transparent}
   var form = document.getElementById('signup');
   var msg = document.getElementById('msg');
   var go = document.getElementById('go');
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // Same storage key as index.html, so the session after confirmation is shared across pages.
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'coverageBoardAuth' } });
 
   function isEmail(s) { return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(s); }
   // Common mistyped email providers, so people catch them before the confirmation email goes nowhere.

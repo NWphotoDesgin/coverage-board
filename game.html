@@ -198,7 +198,8 @@ input.t,select.t,textarea.t{background:transparent}
 (function () {
   var SUPABASE_URL = 'https://pkrmpjqtindewxonvqyr.supabase.co';
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrcm1wanF0aW5kZXd4b252cXlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Mzg1NTAsImV4cCI6MjExMjAxNDU1MH0.4czOv2Ue37adxNUQvcLpS13RPsE-tO0yLvNhgGliJQI';
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // Same storage key as index.html, so a session started there is also seen on this page.
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'coverageBoardAuth' } });
   var app = document.getElementById('app');
 
   function usd(c) { var d = Number(c || 0) / 100; return '$' + (Math.round(d * 100) % 100 ? d.toFixed(2) : d.toFixed(0)); }
