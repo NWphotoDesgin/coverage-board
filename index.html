@@ -634,10 +634,19 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   }
 
   // ===== Signed-in home =====
+  async function withBoardGames(list) {
+    var ids = list.map(function (q) { return q.game_id; }).filter(Boolean);
+    if (!ids.length) return list;
+    var b = await sb.from('game_board').select('id,school,team,game_date,game_time,location,photographer_id').in('id', ids);
+    var m = {};
+    (b.data || []).forEach(function (g) { m[g.id] = g; });
+    return list.map(function (q) { if (m[q.game_id]) q.games = m[q.game_id]; return q; });
+  }
   async function requestsView() {
     var rq = await sb.from('requests').select('id,jersey,athlete_first_name,status,game_id,games(school,team,game_date,game_time,location,photographer_id)').eq('family_id', profile.id).order('created_at', { ascending: false });
     if (rq.error) return '<div class="wrap"><p class="sub">' + esc(rq.error.message) + '</p></div>';
-    var rows = (rq.data || []).map(function (q) {
+    var rqList = await withBoardGames(rq.data || []);
+    var rows = rqList.map(function (q) {
       var gm = q.games || {};
       var chip = q.status === 'approved' ? '<span class="chip ok">Approved</span>' : q.status === 'declined' ? '<span class="chip dark">Declined</span>' : '<span class="chip warn">Waiting for approval</span>';
       var d = gm.game_date ? new Date(gm.game_date + 'T' + (gm.game_time ? String(gm.game_time).slice(0, 5) : '12:00') + ':00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
@@ -679,7 +688,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     var myReqs = [];
     if (profile.role === 'family') {
       var rq = await sb.from('requests').select('id,jersey,athlete_first_name,status,game_id,games(school,team,game_date,game_time,location,photographer_id)').eq('family_id', profile.id).order('created_at', { ascending: false });
-      myReqs = rq.error ? [] : (rq.data || []);
+      myReqs = rq.error ? [] : await withBoardGames(rq.data || []);
     }
     var reqHtml = myReqs.length ? '<h2 style="font:600 22px var(--display);margin:28px 0 12px">Your requests</h2>' + myReqs.map(function (q) {
       var gm = q.games || {};
