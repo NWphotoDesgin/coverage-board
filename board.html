@@ -327,9 +327,10 @@ input.t,select.t,textarea.t{background:transparent}
     var left = g.team_booked ? 0 : Math.max(0, g.capacity - g.requests_count);
     if (g.wanted) return '<div class="status"><span class="chip warn">Coverage wanted</span><span class="spots">Local photographers can respond</span></div>';
     var pct = g.team_booked ? 100 : Math.min(100, Math.round((g.requests_count / g.capacity) * 100));
+    var pk = (g.packages || []).map(function (x) { return esc(x.name) + ' ' + esc(money(x.price_cents)); }).join(' · ');
     return '<div class="status"><span class="chip ok">Photographer booked</span>' +
       (g.team_booked ? '<span class="chip dark">Full team booked</span>' : '') +
-      '<span class="spots">' + (g.price_cents ? 'From ' : '') + money(g.price_cents) + ' · ' + left + ' of ' + g.capacity + ' spots open</span>' +
+      '<span class="spots">' + (pk || 'No packages listed') + ' · ' + left + ' of ' + g.capacity + ' spots open</span>' +
       '<div class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div></div>';
   }
   function actionCell(g) {

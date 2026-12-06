@@ -654,7 +654,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       var chip = q.status === 'approved' ? '<span class="chip ok">Approved</span>' : q.status === 'declined' ? '<span class="chip dark">Declined</span>' : '<span class="chip warn">Waiting for approval</span>';
       var d = gm.game_date ? new Date(gm.game_date + 'T' + (gm.game_time ? String(gm.game_time).slice(0, 5) : '12:00') + ':00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
       var galBtn = (q.status === 'approved' && q.game_id) ? '<button class="btn sm dark" data-action="open-gallery" data-id="' + esc(q.game_id) + '">Gallery</button>' : '';
-      return '<div class="dash-row"><div><strong>' + esc(gm.school || 'Game') + '</strong> · ' + esc(gm.team || '') + '<br><span>#' + esc(q.jersey) + ' · ' + esc(q.athlete_first_name) + ' · ' + esc(d) + '</span></div>' +
+      return '<div class="dash-row"><div>' + (q.game_id ? '<a href="game.html?id=' + esc(q.game_id) + '"><strong>' + esc(gm.school || 'Game') + '</strong></a>' : '<strong>' + esc(gm.school || 'Game') + '</strong>') + ' · ' + esc(gm.team || '') + '<br><span>#' + esc(q.jersey) + ' · ' + esc(q.athlete_first_name) + ' · ' + esc(d) + '</span></div>' +
         '<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + chip + galBtn + (gm.photographer_id ? '<button class="btn sm ghost" data-action="open-thread" data-id="' + esc(gm.photographer_id) + '" data-name="Photographer">Message</button>' : '') + '</span></div>';
     }).join('');
     return '<div class="wrap"><p class="eyebrow">Parents and families</p><h1 style="font-size:56px">My requests</h1>' +
@@ -698,7 +698,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       var chip = q.status === 'approved' ? '<span class="chip ok">Approved</span>' : q.status === 'declined' ? '<span class="chip dark">Declined</span>' : '<span class="chip warn">Waiting for approval</span>';
       var d = gm.game_date ? new Date(gm.game_date + 'T' + (gm.game_time ? String(gm.game_time).slice(0, 5) : '12:00') + ':00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
       var galBtn = (q.status === 'approved' && q.game_id) ? '<button class="btn sm dark" data-action="open-gallery" data-id="' + esc(q.game_id) + '">Gallery</button>' : '';
-      return '<div class="dash-row"><div><strong>' + esc(gm.school || 'Game') + '</strong> · ' + esc(gm.team || '') + '<br><span>#' + esc(q.jersey) + ' · ' + esc(q.athlete_first_name) + ' · ' + esc(d) + '</span></div>' +
+      return '<div class="dash-row"><div>' + (q.game_id ? '<a href="game.html?id=' + esc(q.game_id) + '"><strong>' + esc(gm.school || 'Game') + '</strong></a>' : '<strong>' + esc(gm.school || 'Game') + '</strong>') + ' · ' + esc(gm.team || '') + '<br><span>#' + esc(q.jersey) + ' · ' + esc(q.athlete_first_name) + ' · ' + esc(d) + '</span></div>' +
         '<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + chip + galBtn + (gm.photographer_id ? '<button class="btn sm ghost" data-action="open-thread" data-id="' + esc(gm.photographer_id) + '" data-name="Photographer">Message</button>' : '') + '</span></div>';
     }).join('') : '';
     var rows = upcoming.length ? upcoming.map(function (g) {
