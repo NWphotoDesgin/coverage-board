@@ -218,6 +218,19 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 /* Logo lockup: mark and wordmark side by side, no overlap */
 .brand{display:inline-flex !important;align-items:center;gap:10px}
 .brand-img{width:34px;height:34px;flex:0 0 34px}
+
+/* Header to match the rest of the site: cream bar, outlined pills */
+.top{background:#EDE6D8 !important;color:#1C1C1A;border-bottom:1px solid #1C1C1A}
+.top .brand{color:#1C1C1A !important;font:400 26px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.top nav{display:flex;gap:8px;align-items:center}
+.top nav a,.top a.nav{color:#1C1C1A !important;background:transparent;border:1.5px solid #1C1C1A;border-radius:999px;padding:8px 14px;font:600 12px/1 system-ui,"Helvetica Neue",Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;margin-left:8px}
+.top nav a{margin-left:0}
+.top nav a.cta{background:#1C1C1A !important;color:#EDE6D8 !important;border-color:#1C1C1A}
+
+/* Board fixes: no white strip behind filters, full-width empty state and footer */
+.seg{background:transparent !important;border:0 !important;border-radius:0;overflow:visible}
+.list>.empty{grid-column:1/-1}
+.foot{max-width:none !important;margin:0 !important;padding:24px max(22px,calc((100vw - 1276px)/2)) !important}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
