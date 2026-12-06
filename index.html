@@ -151,6 +151,9 @@ section.block.tight{padding:40px 0}
 .msg{font-size:14px;color:var(--muted);min-height:1.2em}
 .msg.ok{color:var(--ok)}
 .msg.err{color:#a3361a}
+.sent-pop{position:fixed;inset:0;background:rgba(28,28,26,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:1000}
+.sent-card{background:#EDE6D8;border:1px solid #1C1C1A;padding:24px;max-width:380px;width:100%;display:grid;gap:16px}
+.sent-t{margin:0;font-size:16px}
 
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);margin-bottom:18px}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -554,6 +557,20 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   function safeHref(x) { return (x && isWebUrl(x)) ? esc(x) : '#'; }
   function isApproved() { return !!profile && profile.status === 'approved'; }
   function v(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  // Confirmation pop-up shown after something is sent successfully.
+  function sentPopup(text) {
+    var o = document.createElement('div');
+    o.className = 'sent-pop';
+    o.setAttribute('role', 'dialog');
+    o.setAttribute('aria-modal', 'true');
+    o.innerHTML = '<div class="sent-card"><p class="sent-t"></p><div><button class="btn sm dark" type="button">OK</button></div></div>';
+    o.querySelector('.sent-t').textContent = text;
+    var close = function () { o.remove(); };
+    o.querySelector('button').addEventListener('click', close);
+    o.addEventListener('click', function (e) { if (e.target === o) close(); });
+    document.body.appendChild(o);
+    o.querySelector('button').focus();
+  }
   function setMsg(id, text, kind) { var el = document.querySelector('[data-msg="' + id + '"]') || document.getElementById(id); if (el) { el.textContent = text; el.className = 'msg' + (kind ? ' ' + kind : ''); } }
 
   var ROLE_LABEL = { photographer: 'Photographer', coach: 'Coach', family: 'Parent or family' };
@@ -1598,6 +1615,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     if (rr.error) { document.getElementById('report-msg').textContent = rr.error.message; return; }
     document.getElementById('report-dialog').close();
     if (t.done) t.done();
+    sentPopup('Report sent. Thank you. We will review it.');
   });
 
   document.addEventListener('input', function (e) {
@@ -1711,7 +1729,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       if (sent.error) { setMsg('msg-status', sent.error.message, 'err'); return; }
       if (sent.data === 'held') { setMsg('msg-status', 'This message has words we do not allow, so it was held for review and not delivered. You can edit it and send again.', 'err'); return; }
       document.getElementById('msg-body').value = '';
-      if (sent.data === 'requested') { setMsg('msg-status', 'Request sent. ' + peerName + ' can accept it under Messages.', 'ok'); return; }
+      if (sent.data === 'requested') { setMsg('msg-status', 'Request sent. ' + peerName + ' can accept it under Messages.', 'ok'); sentPopup('Request sent. ' + peerName + ' can accept it under Messages.'); return; }
+      sentPopup('Message sent.');
       var el = document.getElementById('thread-list'); if (el) el.innerHTML = await loadThread();
       return;
     }
@@ -1833,6 +1852,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       btn.disabled = false;
       if (ap1.error) { setMsg('ap-msg-' + agid, /duplicate/i.test(ap1.error.message) ? 'You already applied for this game.' : ap1.error.message, 'err'); return; }
       setMsg('ap-msg-' + agid, 'Application sent with ' + chosen.length + (chosen.length === 1 ? ' package' : ' packages') + '. The person who posted the game will review it.', 'ok');
+      sentPopup('Application sent with ' + chosen.length + (chosen.length === 1 ? ' package' : ' packages') + '. The person who posted the game will review it.');
       return;
     }
     if (action === 'app-approve' || action === 'app-decline') {
@@ -1854,12 +1874,14 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       btn.disabled = false;
       if (rq.error) { setMsg('g-' + id, rq.error.message, 'err'); return; }
       await refreshBoard(); setMsg('g-' + id, 'Request sent for #' + jersey + '. The photographer will approve it, and you can message them now.', 'ok');
+      sentPopup('Request sent for #' + jersey + '. The photographer will approve it, and you can message them now.');
       return;
     }
     if (action === 'claim') {
       var cl = await sb.from('claims').insert({ user_id: profile.id, school: btn.getAttribute('data-school'), team: btn.getAttribute('data-team') });
       if (cl.error && cl.error.code !== '23505') { alert(cl.error.message); return; }
       btn.textContent = 'Team claimed'; btn.disabled = true;
+      sentPopup('Team claimed for ' + btn.getAttribute('data-school') + '.');
       return;
     }
     if (action === 'addshot') {
@@ -1867,6 +1889,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       if (!label) { setMsg('g-' + gid, 'Pick a shot first.', 'err'); return; }
       var sh = await sb.from('team_shots').insert({ game_id: gid, label: label });
       setMsg('g-' + gid, sh.error ? sh.error.message : 'Shot requested: ' + label + '.', sh.error ? 'err' : 'ok');
+      if (!sh.error) sentPopup('Shot requested: ' + label + '.');
       return;
     }
     if (action === 'done') {
@@ -1880,6 +1903,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       var bt = await sb.rpc('book_full_team', { p_game: btn.getAttribute('data-id') });
       btn.disabled = false;
       if (bt.error) { alert(bt.error.message); return; }
+      sentPopup('Full team booked. All athlete slots are filled.');
       render(); return;
     }
     if (action === 'use-suggested') {
@@ -2033,7 +2057,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       });
       var m = document.getElementById('post-msg');
       m.textContent = pr.error ? pr.error.message : 'Game posted to the board.'; m.className = 'msg ' + (pr.error ? 'err' : 'ok');
-      if (!pr.error) e.target.reset();
+      if (!pr.error) { e.target.reset(); sentPopup('Game posted to the board.'); }
     }
     if (e.target.id === 'wanted-form') {
       e.preventDefault();
