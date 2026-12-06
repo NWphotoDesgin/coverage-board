@@ -900,18 +900,31 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         '<button class="btn sm" data-action="open-game-chat" data-id="' + esc(g.game_id) + '">Open group</button></div>';
     }).join('') + '</section>';
   }
-  async function gameThreadBody(id) {
+  var gameTimer = null;
+  function stopGameRefresh() { if (gameTimer) { clearInterval(gameTimer); gameTimer = null; } }
+  function startGameRefresh(id) {
+    stopGameRefresh();
+    gameTimer = setInterval(async function () {
+      if (view !== 'messages' || msgTab !== 'games' || openGameId !== id) { stopGameRefresh(); return; }
+      var el = document.getElementById('game-msgs');
+      if (el) el.innerHTML = await gameMessagesHtml(id);
+    }, 6000);
+  }
+  async function gameMessagesHtml(id) {
     var r = await sb.rpc('list_game_messages', { p_game: id });
     var me = session.user.id;
-    var msgs;
-    if (r.error) msgs = '<p class="sub" style="margin:0">' + esc(r.error.message) + '</p>';
-    else if (!(r.data || []).length) msgs = '<p class="sub" style="margin:0">No messages yet. Say hello to everyone on this game.</p>';
-    else msgs = r.data.map(function (m) {
+    if (r.error) return '<p class="sub" style="margin:0">' + esc(r.error.message) + '</p>';
+    if (!(r.data || []).length) return '<p class="sub" style="margin:0">No messages yet. Say hello to everyone on this game.</p>';
+    return r.data.map(function (m) {
       var t = new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
       return '<div style="margin:12px 0"><p class="meta" style="margin:0"><strong style="color:var(--ink)">' + esc(m.sender_id === me ? 'You' : (m.sender_name || 'Member')) + '</strong> · ' + esc(t) + '</p><p style="margin:4px 0 0;white-space:pre-wrap">' + esc(m.body) + '</p></div>';
     }).join('');
+  }
+  async function gameThreadBody(id) {
+    var msgs = await gameMessagesHtml(id);
+    startGameRefresh(id);
     return '<div class="row" style="margin-bottom:12px"><button class="btn ghost sm" data-action="close-game-chat">All game groups</button></div>' +
-      '<div class="panel" style="min-height:240px;max-height:55vh;overflow:auto">' + msgs + '</div>' +
+      '<div class="panel" id="game-msgs" style="min-height:240px;max-height:55vh;overflow:auto">' + msgs + '</div>' +
       '<div class="panel" style="margin-top:12px"><textarea class="t" id="gmsg-body" rows="3" maxlength="2000" placeholder="Message everyone on this game"></textarea>' +
       '<div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn" data-action="send-game-msg" data-id="' + esc(id) + '">Send to the group</button></div><p class="msg" data-msg="gmsg-status" role="status"></p></div>';
   }
@@ -930,10 +943,15 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       (outgoing.length ? '<section class="panel" style="margin:0 0 16px"><p class="eyebrow" style="margin-bottom:8px">Waiting for a reply</p>' + outgoing.map(function (x) {
         return '<p class="meta" style="margin:4px 0">Request sent to <strong style="color:var(--ink)">' + esc(x.other_name || 'Member') + '</strong></p>';
       }).join('') + '</section>' : '');
+    var sgRes = await sb.rpc('shared_game_with_partners');
+    var sharedGames = {};
+    (sgRes.error ? [] : (sgRes.data || [])).forEach(function (g) { sharedGames[g.peer_id] = g; });
     var rows = people.length ? people.map(function (x) {
       var label = x.role === 'photographer' ? 'Photographer' : x.role === 'coach' ? 'Coach' : 'Parent or family';
       var where = [x.school, x.team].filter(Boolean).join(' · ');
-      return '<div class="dash-row"><div><strong>' + esc(x.display_name || 'Member') + '</strong><br><span>' + esc(label) + (where ? ' · ' + esc(where) : '') + '</span></div>' +
+      var sg = sharedGames[x.id];
+      var gameLine = sg ? '<br><span>Game: ' + esc(sg.school) + (sg.opponent ? ' vs. ' + esc(sg.opponent) : '') + ' · ' + esc(new Date(sg.game_date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '</span>' : '';
+      return '<div class="dash-row"><div><strong>' + esc(x.display_name || 'Member') + '</strong><br><span>' + esc(label) + (where ? ' · ' + esc(where) : '') + '</span>' + gameLine + '</div>' +
         '<button class="btn sm" data-action="open-thread" data-id="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Member') + '">Message</button></div>';
     }).join('') : '<p class="sub" style="margin:0">No conversations yet. Enter someone\'s 10-digit code below to start one.</p>';
     return '' +
@@ -1767,7 +1785,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       openGameId = btn.getAttribute('data-id'); render(); return;
     }
     if (action === 'close-game-chat') {
-      openGameId = null; render(); return;
+      openGameId = null; stopGameRefresh(); render(); return;
     }
     if (action === 'send-game-msg') {
       var gbody = (document.getElementById('gmsg-body').value || '').trim();
