@@ -393,6 +393,32 @@ body.signed-in .band{display:none}
 .brand-img{width:34px;height:34px;flex:0 0 34px}
 .auth-form label.f{display:block;margin:26px 0 4px}
 .auth-form .panel>label.f:first-child{margin-top:8px}
+
+/* Account page: name column on the left, rule-separated settings on the right */
+.acct{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:64px;max-width:1180px;margin:0 auto;padding:56px 24px 80px}
+.acct-side{position:sticky;top:88px;align-self:start}
+.acct-av{width:120px;height:120px;border-radius:50%;object-fit:cover;display:block;border:2px solid #1C1C1A}
+.acct-av-i{display:grid;place-items:center;background:#8DBB36;color:#1C1C1A;font:400 48px/1 var(--display)}
+.acct-side h1{font:400 clamp(48px,5vw,76px)/.95 var(--display);text-transform:none;letter-spacing:0;color:#1C1C1A;margin:24px 0 6px}
+.acct-user{margin:0 0 16px;font-size:16px;color:#1C1C1A}
+.acct-pills{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 28px}
+.acct-pills .chip{border:1px solid #1C1C1A;background:transparent;color:#1C1C1A}
+.acct-pills .chip.ok{background:#8DBB36;border-color:#8DBB36}
+.acct-code{background:#8DBB36;color:#1C1C1A;padding:22px 24px}
+.acct-code p{margin:0;font-size:14px}
+.acct-code b{display:block;font:400 40px/1.1 var(--display);letter-spacing:.06em;margin:6px 0}
+.acct-sec{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;border-top:1px solid #1C1C1A;padding:28px 0}
+.acct-sec:last-child{border-bottom:1px solid #1C1C1A}
+.acct-sec h3{font:400 28px/1.05 var(--display);text-transform:none;letter-spacing:0;color:#1C1C1A;margin:0}
+.acct-sec .meta{margin:0 0 14px}
+.acct-sec label.field{display:block;margin:18px 0 4px}
+.acct-sec label.field:first-child{margin-top:0}
+.acct-sec .t{border:0;border-bottom:2px solid #1C1C1A;border-radius:0;background:transparent;padding:10px 0;font-size:17px;width:100%}
+.acct-sec .t:focus{outline:none;border-bottom-color:#8DBB36}
+.acct-sec select.t{border:1.5px solid #1C1C1A;border-radius:999px;padding:9px 14px}
+.acct-danger h3{color:#9b1c1c}
+.btn.danger{background:transparent;color:#9b1c1c;border:1.5px solid #9b1c1c}
+@media (max-width:900px){.acct{grid-template-columns:1fr;gap:32px;padding:32px 20px 56px}.acct-side{position:static}.acct-sec{grid-template-columns:1fr;gap:14px}}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
@@ -1266,25 +1292,30 @@ body.signed-in .band{display:none}
   // ===== Account =====
   function accountView() {
     var avUrl = profile.avatar_path ? sb.storage.from('avatars').getPublicUrl(profile.avatar_path).data.publicUrl : '';
-    var avHtml = avUrl ? '<img src="' + esc(avUrl) + '" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;flex:0 0 auto">' : '<span class="avatar" style="width:96px;height:96px;font:700 32px var(--display);flex:0 0 auto">' + esc(initials(profile.display_name || '')) + '</span>';
+    var avHtml = avUrl ? '<img class="acct-av" src="' + esc(avUrl) + '" alt="">' : '<span class="acct-av acct-av-i">' + esc(initials(profile.display_name || '')) + '</span>';
     var status = profile.status === 'approved' ? '<span class="chip ok">Approved</span>' : profile.status === 'rejected' ? '<span class="chip dark">Not approved</span>' : '<span class="chip warn">Pending review</span>';
-    return '<div class="wrap" style="max-width:620px"><div class="pagehead"><div><p class="eyebrow">Account</p><h2>' + esc(profile.display_name || 'Your account') + '</h2></div></div>' +
-      '<div class="panel"><div class="account-row" style="align-items:center;gap:18px">' + avHtml + '<div><p class="meta" style="margin:0 0 8px">Profile picture. JPG, PNG, or WebP under 5 MB.</p><button class="btn" data-action="avatar-pick">Choose photo</button><input type="file" id="av-file" accept="image/jpeg,image/png,image/webp" hidden><p class="msg" data-msg="avatar-msg" role="status"></p></div></div></div>' +
-      '<div class="panel" style="margin-top:16px"><label class="field" for="ac-name">Name</label><input class="t" id="ac-name" maxlength="80" value="' + esc(profile.display_name || '') + '">' +
-      '<div style="height:12px"></div><label class="field" for="ac-user">Username</label><input class="t" id="ac-user" maxlength="20" value="' + esc(profile.username || '') + '" placeholder="e.g. jordan_lee">' +
-      '<div class="row" style="margin-top:16px"><button class="btn" data-action="save-account">Save name and username</button></div><p class="msg" data-msg="account-msg" role="status"></p></div>' +
-      '<div class="panel" style="margin-top:16px"><p class="meta" style="margin:0 0 12px">Role: <strong style="color:var(--ink)">' + esc(ROLE_LABEL[profile.role] || profile.role) + '</strong></p>' +
-      '<p class="meta" style="margin:0 0 18px">Status: ' + status + '</p>' +
-      (profile.contact_code ? '<div class="panel" style="margin:0 0 16px;background:var(--accent-soft)"><p class="meta" style="margin:0 0 6px">Your messaging code</p><p style="margin:0;font:700 26px var(--display);letter-spacing:.12em;color:var(--ink)">' + esc(profile.contact_code.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')) + '</p><p class="meta" style="margin:6px 0 0">Share it so others can message you in Messages.</p></div>' : '') +
-      (profile.status === 'rejected' ? '<div class="account-row" style="margin-bottom:12px"><button class="btn" data-action="reapply">Reapply for approval</button><p class="msg" data-msg="reapply-msg" role="status"></p></div>' : '') +
-      (profile.is_admin ? '<div class="panel" style="margin:0 0 12px;background:var(--accent-soft)"><p class="meta" style="margin:0 0 10px"><strong style="color:var(--ink)">Admin testing:</strong> switch your own role to try each view.</p>' +
-        '<div class="row"><select class="t" id="role-switch" style="max-width:240px"><option value="photographer"' + (profile.role === 'photographer' ? ' selected' : '') + '>Photographer</option>' +
-        '<option value="coach"' + (profile.role === 'coach' ? ' selected' : '') + '>Coach</option>' +
-        '<option value="family"' + (profile.role === 'family' ? ' selected' : '') + '>Parent or family</option></select>' +
-        '<button class="btn" data-action="switch-role">Switch role</button></div><p class="msg" data-msg="role-msg" role="status"></p></div>' : '') +
-      '<div class="account-row"><button class="btn dark" data-action="signout">Sign out</button></div>' +
-      '<div class="panel" style="margin-top:24px;border-color:#9b1c1c"><p class="meta" style="margin:0 0 10px"><strong style="color:var(--ink)">Delete my account</strong> permanently removes your login, profile, messages and any game posts you made. This cannot be undone.</p>' +
-      '<div class="account-row"><button class="btn dark" data-action="delete-account">Delete my account</button></div><p class="msg" data-msg="delete-msg" role="status"></p></div></div></div>';
+    var sec = function (title, body, extra) { return '<section class="acct-sec' + (extra ? ' ' + extra : '') + '"><h3>' + title + '</h3><div>' + body + '</div></section>'; };
+    return '<div class="acct">' +
+      '<aside class="acct-side">' + avHtml +
+        '<h1>' + esc(profile.display_name || 'Your account') + '</h1>' +
+        (profile.username ? '<p class="acct-user">@' + esc(profile.username) + '</p>' : '') +
+        '<p class="acct-pills"><span class="chip">' + esc(ROLE_LABEL[profile.role] || profile.role) + '</span>' + status + '</p>' +
+        (profile.contact_code ? '<div class="acct-code"><p>Your messaging code</p><b>' + esc(profile.contact_code.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')) + '</b><p>Share it so others can message you in Messages.</p></div>' : '') +
+      '</aside>' +
+      '<div class="acct-main">' +
+        sec('Profile picture', '<p class="meta">JPG, PNG, or WebP under 5 MB.</p><button class="btn" data-action="avatar-pick">Choose photo</button><input type="file" id="av-file" accept="image/jpeg,image/png,image/webp" hidden><p class="msg" data-msg="avatar-msg" role="status"></p>') +
+        sec('Name and username', '<label class="field" for="ac-name">Name</label><input class="t" id="ac-name" maxlength="80" value="' + esc(profile.display_name || '') + '">' +
+          '<label class="field" for="ac-user">Username</label><input class="t" id="ac-user" maxlength="20" value="' + esc(profile.username || '') + '" placeholder="e.g. jordan_lee">' +
+          '<div class="row" style="margin-top:18px"><button class="btn" data-action="save-account">Save name and username</button></div><p class="msg" data-msg="account-msg" role="status"></p>') +
+        (profile.status === 'rejected' ? sec('Approval', '<button class="btn" data-action="reapply">Reapply for approval</button><p class="msg" data-msg="reapply-msg" role="status"></p>') : '') +
+        (profile.is_admin ? sec('Admin testing', '<p class="meta">Switch your own role to try each view.</p>' +
+          '<div class="row"><select class="t" id="role-switch" style="max-width:240px"><option value="photographer"' + (profile.role === 'photographer' ? ' selected' : '') + '>Photographer</option>' +
+          '<option value="coach"' + (profile.role === 'coach' ? ' selected' : '') + '>Coach</option>' +
+          '<option value="family"' + (profile.role === 'family' ? ' selected' : '') + '>Parent or family</option></select>' +
+          '<button class="btn dark" data-action="switch-role">Switch role</button></div><p class="msg" data-msg="role-msg" role="status"></p>') : '') +
+        sec('Sign out', '<button class="btn ghost" data-action="signout">Sign out</button>') +
+        sec('Delete my account', '<p class="meta">Permanently removes your login, profile, messages and any game posts you made. This cannot be undone.</p><button class="btn danger" data-action="delete-account">Delete my account</button><p class="msg" data-msg="delete-msg" role="status"></p>', 'acct-danger') +
+      '</div></div>';
   }
 
   // ===== Public profile (photographers) =====
