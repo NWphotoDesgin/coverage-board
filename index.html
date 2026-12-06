@@ -639,6 +639,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       if (profile.role === 'family') items.push(['requests', 'My requests']);
       if (profile.role === 'coach' || profile.role === 'family') items.push(['wanted', 'Request coverage']);
       if (profile.status === 'approved') items.push(['messages', 'Messages']);
+      items.push(['about', 'About us']);
       items.push(['account', 'Account']);
     } else {
       items.push(['signin', 'Sign in']);
@@ -1575,9 +1576,9 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   }
 
   // ===== Render =====
-  var TITLE = { home: 'Coverage Board', requests: 'My requests', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', packages: 'My packages', profile: 'My profile', find: 'Find photographers', post: 'Post a game', wanted: 'Request coverage', shots: 'My games', gallery: 'Gallery', coach: 'My teams', approvals: 'Admin', account: 'Account' };
+  var TITLE = { home: 'Coverage Board', about: 'About us', requests: 'My requests', board: 'Game board', signin: 'Sign in', newpass: 'Set a new password', messages: 'Messages', thread: 'Messages', packages: 'My packages', profile: 'My profile', find: 'Find photographers', post: 'Post a game', wanted: 'Request coverage', shots: 'My games', gallery: 'Gallery', coach: 'My teams', approvals: 'Admin', account: 'Account' };
   // ===== Page addresses: each view has its own #/name address (gallery and thread include the id) =====
-  var ROUTED_VIEWS = ['home', 'requests', 'signin', 'signup', 'newpass', 'board', 'post', 'wanted', 'shots', 'profile', 'find', 'messages', 'thread', 'account', 'approvals', 'packages', 'gallery'];
+  var ROUTED_VIEWS = ['home', 'about', 'requests', 'signin', 'signup', 'newpass', 'board', 'post', 'wanted', 'shots', 'profile', 'find', 'messages', 'thread', 'account', 'approvals', 'packages', 'gallery'];
   var sessionChecked = false;
   function applyHash(h) {
     var m = String(h || '').match(/^#\/([a-z]+)(?:\/([0-9a-f-]{36}))?$/i);
@@ -1607,6 +1608,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     syncHash();
     if (session && !profile && view !== 'newpass') html = setupView();
     else if (view === 'home') html = profile ? await signedInHomeView() : homeView();
+    else if (view === 'about') html = homeView();
     else if (view === 'signin') html = signinView();
     else if (view === 'newpass') html = newPasswordView();
     else if (view === 'packages') html = profile && profile.role === 'photographer' ? await packagesView() : '<div class="wrap"><div class="empty">Photographers only.</div></div>';
@@ -1624,7 +1626,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     else if (view === 'approvals') html = profile && profile.is_admin ? await approvalsView() : '<div class="wrap"><div class="empty">Admins only.</div></div>';
     else if (view === 'account') html = profile ? accountView() : signinView();
     app.innerHTML = html;
-    if (view === 'home' && !profile) loadHomeBoard();
+    if ((view === 'home' && !profile) || view === 'about') loadHomeBoard();
     if (view === 'thread') resolvePhotos();
     if (view === 'profile') await loadPortfolioBox();
     if (view === 'board') {
