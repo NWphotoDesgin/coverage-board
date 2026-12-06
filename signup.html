@@ -221,6 +221,8 @@ input.t,select.t,textarea.t{background:transparent}
       <input class="t" id="portfolio" type="url" placeholder="https://your-portfolio.com">
       <label class="f" for="instagram">Instagram</label>
       <input class="t" id="instagram" placeholder="e.g. @northwest.photography">
+      <label class="f" for="gear">Gear you shoot with (optional)</label>
+      <textarea class="t" id="gear" rows="2" maxlength="500" placeholder="e.g. Canon R5, 70-200mm f/2.8, two flash units"></textarea>
       <label class="f" for="bio">Short bio</label>
       <textarea class="t" id="bio" rows="3" placeholder="e.g. Sports photographer covering home games since 2024"></textarea>
       <label class="f" for="sports">Schools and sports you cover</label>
@@ -328,6 +330,7 @@ input.t,select.t,textarea.t{background:transparent}
       pending.bio = document.getElementById('bio').value.trim();
       pending.schools_sports = document.getElementById('sports').value.trim();
       pending.instagram = igHandle(document.getElementById('instagram').value);
+      pending.gear = document.getElementById('gear').value.trim();
       if (!pending.portfolio_url || !pending.bio || !pending.schools_sports) { msg.textContent = 'Add your portfolio link, bio, and the schools or sports you cover.'; return; }
       if (!pending.instagram) { msg.textContent = 'Add your Instagram handle, such as @northwest.photography.'; return; }
       try { var pu = new URL(pending.portfolio_url); if (!/^https?:$/.test(pu.protocol) || !/\.[a-z]{2,}$/i.test(pu.hostname)) throw new Error(); } catch (err) { msg.textContent = 'Enter a full web address for your portfolio, starting with https://'; return; }
