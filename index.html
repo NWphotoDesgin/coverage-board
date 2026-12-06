@@ -353,6 +353,27 @@ body.signed-in .band{display:none}
 .btn.ghost{background:transparent;color:#1C1C1A;border:1px solid #1C1C1A}
 .gm-date{background:#8DBB36;color:#1C1C1A}
 .chip.ok{background:#8DBB36;border-color:#8DBB36}
+
+/* Homepage pass: rules, Hikate numerals, lime call-to-action band */
+.block{padding:76px 0;border-top:1px solid #1C1C1A}
+.block h2,.hero h2{font:400 clamp(40px,5vw,68px)/1 var(--display);text-transform:none;letter-spacing:0;color:#1C1C1A}
+.eyebrow{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600}
+.grid-3{gap:0 48px}
+.grid-3 .card{background:transparent;border:0;border-top:2px solid #1C1C1A;border-radius:0;box-shadow:none;padding:22px 0 0}
+.grid-3 .card .icon{display:none}
+.grid-3 .card h3{font:400 30px/1.05 var(--display);text-transform:none;margin:0 0 10px}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0 32px}
+.steps li{background:transparent;border:0;border-top:2px solid #1C1C1A;border-radius:0;padding:22px 0 0;box-shadow:none}
+.steps li strong{font:400 28px/1.05 var(--display);display:block;margin-bottom:10px}
+.facts{display:grid;grid-template-columns:1fr;gap:0}
+.fact{background:transparent !important;border:0 !important;border-top:2px solid #1C1C1A !important;border-radius:0 !important;box-shadow:none !important;padding:18px 0 22px}
+.fact b{font:400 68px/1 var(--display);display:block;color:#1C1C1A}
+.tagrow span{border-radius:999px;border:1.5px solid #1C1C1A;background:transparent;color:#1C1C1A;padding:6px 13px;font-size:13px;font-weight:600}
+.cta-band{background:#8DBB36;color:#1C1C1A;padding:56px 48px;display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap;border:0;border-radius:0}
+.cta-band h2{font:400 clamp(40px,5vw,68px)/1 var(--display);color:#1C1C1A;margin:0 0 12px}
+.cta-band p{margin:0;font-size:17px;max-width:30em}
+.cta-band .btn.ghost{color:#1C1C1A;border-color:#1C1C1A}
+@media (max-width:860px){.steps{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr}.cta-band{padding:40px 26px}}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
