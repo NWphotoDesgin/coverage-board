@@ -470,6 +470,9 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 #app select.t{border:1.5px solid #1C1C1A !important;border-radius:999px !important;background:transparent !important;padding:9px 14px !important}
 #app label.f,#app label.field{color:#1C1C1A}
 #app .row{gap:16px}
+
+.role-pick{display:inline-flex;gap:8px;align-items:center;margin-right:8px}
+.role-pick select.t{width:auto !important;padding:6px 12px !important;font-size:13px}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
@@ -1295,7 +1298,10 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       var banBtn = (m.id === session.user.id || m.is_admin) ? '' :
         (m.banned ? '<button class="btn ghost sm" data-action="set-banned" data-id="' + m.id + '" data-value="false">Unban</button>'
                   : '<button class="btn dark sm" data-action="set-banned" data-id="' + m.id + '" data-value="true">Ban</button>');
-      var btnHtml = adminBtn + ' ' + banBtn;
+      var roleSel = '<span class="role-pick"><select class="t" id="mr-' + m.id + '" aria-label="Role for ' + esc(m.display_name) + '">' +
+        ['photographer', 'coach', 'family'].map(function (r) { return '<option value="' + r + '"' + (m.role === r ? ' selected' : '') + '>' + ROLE_LABEL[r] + '</option>'; }).join('') +
+        '</select><button class="btn ghost sm" data-action="set-member-role" data-id="' + m.id + '">Set role</button></span>';
+      var btnHtml = roleSel + ' ' + adminBtn + ' ' + banBtn;
       return '<div class="panel admin-item" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><strong>' + esc(m.display_name) + '</strong> <span class="meta">' + esc(roleLabel) + ' · ' + esc(m.status || '') + '</span>' +
         (m.is_admin ? ' <span class="chip">Admin</span>' : '') + (m.banned ? ' <span class="chip dark">Banned</span>' : '') + '</div><div>' + btnHtml + '</div>' +
         '<p class="msg" data-msg="admin-' + m.id + '" role="status" style="width:100%;margin:0"></p></div>';
@@ -1867,6 +1873,19 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       var pr = await sb.rpc('admin_remove_game_post', { p_id: pid });
       btn.disabled = false;
       if (pr.error) { setMsg('post-' + pid, pr.error.message, 'err'); return; }
+      view = 'approvals'; render(); return;
+    }
+    if (action === 'set-member-role') {
+      var rid = btn.getAttribute('data-id');
+      var newRole = v('mr-' + rid);
+      if (['photographer', 'coach', 'family'].indexOf(newRole) === -1) return;
+      btn.disabled = true;
+      var upd = { role: newRole };
+      if (newRole === 'family') upd.status = 'approved';
+      var rr = await sb.from('profiles').update(upd).eq('id', rid).select('role').maybeSingle();
+      btn.disabled = false;
+      if (rr.error) { setMsg('admin-' + rid, rr.error.message, 'err'); return; }
+      if (!rr.data || rr.data.role !== newRole) { setMsg('admin-' + rid, 'The role did not change. Make sure you are signed in as an admin.', 'err'); return; }
       view = 'approvals'; render(); return;
     }
     if (action === 'set-banned') {
