@@ -797,6 +797,23 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         '<p class="d" style="margin:4px 0 0">' + esc(by) + ' · ' + esc(g.poster_name || 'Member') + '</p></div></div>';
     }).join('');
   }
+  // ===== About us (signed-in members) =====
+  function aboutView() {
+    var step = function (title, text) { return '<div class="panel" style="margin:0 0 14px"><h3 style="font:600 20px var(--display);margin:0 0 8px">' + esc(title) + '</h3><p class="meta" style="margin:0">' + esc(text) + '</p></div>'; };
+    return '<div class="wrap" style="max-width:860px"><div class="pagehead"><div><p class="eyebrow">About us</p><h2>Who we are</h2>' +
+      '<p class="sub">Coverage Board is built by Northwest Photography, a sports and event photography business in Barrington, Illinois.</p></div></div>' +
+      '<section class="panel" style="margin:0 0 20px"><h3 style="font:600 20px var(--display);margin:0 0 8px">Elio Emery and Charles Wormley</h3>' +
+      '<p class="meta" style="margin:0">Elio Emery and Charles Wormley started Northwest Photography in March 2024. Elio is the photographer and founder behind the business. Charles is a co-founder. Together they built this board so that photographers, coaches and families can see who is covering each game and ask for coverage in one place.</p></section>' +
+      '<h2 style="font:600 22px var(--display);margin:28px 0 12px">How it works</h2>' +
+      step('Photographers', 'Post the games you plan to cover, with your portfolio, your packages and prices, and how many athletes you can shoot. Families and coaches see your offer on the board, and you get a shot list for game day.') +
+      step('Coaches', 'Claim your team, then request coverage for any of its games that does not have a photographer yet. You can also see the games your team is part of in one place.') +
+      step('Families', 'Find the game your athlete plays in, then request coverage with the jersey number. The photographer approves the request, and the gallery appears here once it is ready.') +
+      '<h2 style="font:600 22px var(--display);margin:28px 0 12px">Good to know</h2>' +
+      step('Prices', 'Each photographer sets their own package prices. A blank price means the package is free.') +
+      step('Messages', 'Private messages are one-to-one. Each game also has a group chat for everyone tied to it: the poster, applicants and families who requested coverage.') +
+      step('Accounts and reports', 'Photographers and coaches are reviewed before they can post or claim a team. If a post or message breaks the rules, use Report so we can review it.') +
+      '</div>';
+  }
   function homeView() {
     return '' +
     '<section class="screen-hero" data-slideshow aria-label="Photos from Northwest Photography">' + '<img src="photos/hero/hero-01.jpg" alt="Sports photograph by Northwest Photography" class="on" loading="lazy"><img src="photos/hero/hero-04.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/hero/hero-07.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/hero/hero-10.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/hero/hero-13.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/hero/hero-16.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/hero/hero-19.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/hero/hero-22.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/hero/hero-25.jpg" alt="Sports photograph by Northwest Photography" loading="lazy"><img src="photos/hero/hero-28.jpg" alt="Sports photograph by Northwest Photography" loading="lazy">' +
@@ -1640,7 +1657,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     syncHash();
     if (session && !profile && view !== 'newpass') html = setupView();
     else if (view === 'home') html = profile ? await signedInHomeView() : homeView();
-    else if (view === 'about') html = homeView();
+    else if (view === 'about') html = aboutView();
     else if (view === 'signin') html = signinView();
     else if (view === 'newpass') html = newPasswordView();
     else if (view === 'packages') html = profile && profile.role === 'photographer' ? await packagesView() : '<div class="wrap"><div class="empty">Photographers only.</div></div>';
@@ -1658,7 +1675,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     else if (view === 'approvals') html = profile && profile.is_admin ? await approvalsView() : '<div class="wrap"><div class="empty">Admins only.</div></div>';
     else if (view === 'account') html = profile ? accountView() : signinView();
     app.innerHTML = html;
-    if ((view === 'home' && !profile) || view === 'about') loadHomeBoard();
+    if (view === 'home' && !profile) loadHomeBoard();
     if (view === 'thread') resolvePhotos();
     if (view === 'profile') await loadPortfolioBox();
     if (view === 'board') {
