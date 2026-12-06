@@ -374,6 +374,18 @@ body.signed-in .band{display:none}
 .cta-band p{margin:0;font-size:17px;max-width:30em}
 .cta-band .btn.ghost{color:#1C1C1A;border-color:#1C1C1A}
 @media (max-width:860px){.steps{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr}.cta-band{padding:40px 26px}}
+
+/* Sign-in pass: full-height split screen, lime half, underline fields */
+.auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:calc(100vh - 64px)}
+.auth-art{background:#8DBB36;color:#1C1C1A;display:flex;flex-direction:column;justify-content:space-between;padding:56px}
+.auth-kicker{margin:0;font:600 14px/1.4 system-ui,"Helvetica Neue",Arial,sans-serif}
+.auth-title{margin:0;font:400 clamp(64px,9vw,150px)/0.92 var(--display);color:#1C1C1A}
+.auth-form{display:flex;flex-direction:column;justify-content:center;padding:72px clamp(24px,6vw,96px);max-width:620px;width:100%;justify-self:center}
+.auth-form h1{font:400 clamp(44px,4.6vw,64px)/1 var(--display);text-transform:none;letter-spacing:0;color:#1C1C1A;margin:6px 0 14px}
+.auth-form .t{border:0;border-bottom:2px solid #1C1C1A;border-radius:0;background:transparent;padding:12px 0;font-size:17px}
+.auth-form .t:focus{outline:none;border-bottom-color:#8DBB36}
+.auth-form .row{align-items:flex-end;gap:16px}
+@media (max-width:860px){.auth{grid-template-columns:1fr;min-height:0}.auth-art{min-height:260px;padding:28px}.auth-title{font-size:72px}.auth-form{padding:40px 24px}}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
@@ -732,8 +744,8 @@ body.signed-in .band{display:none}
 
   // ===== Sign-in =====
   function signinView() {
-    return '<div class="wrap" style="max-width:520px;padding-top:56px">' +
-      '<p class="eyebrow">Welcome back</p><h1 style="font-size:40px">Sign in</h1>' +
+    return '<section class="auth"><div class="auth-art" aria-hidden="true"><p class="auth-kicker">Coverage Board</p><p class="auth-title">Welcome back.</p></div>' +
+      '<div class="auth-form"><p class="eyebrow">Sign in</p><h1 style="font-size:44px">Your account</h1>' +
       '<p class="sub">Sign in with the email and password you chose when you created your account.</p>' +
       '<div class="panel" style="margin-top:24px"><label class="f" for="si-email">Email</label>' +
       '<input class="t" id="si-email" type="email" autocomplete="email" placeholder="you@example.com">' +
@@ -741,7 +753,7 @@ body.signed-in .band{display:none}
       '<div class="row"><input class="t" id="si-password" type="password" autocomplete="current-password" placeholder="Your password"><button class="btn" data-action="sign-in">Sign in</button></div>' +
       '<p class="msg" data-msg="si-msg" role="status"></p>' +
       '<p class="small" style="margin-top:12px"><button class="btn sm ghost" data-action="forgot">Forgot your password?</button></p></div>' +
-      '<p class="small">New here? <button class="btn sm ghost" data-go="signup">Create an account</button></p></div>';
+      '<p class="small">New here? <button class="btn sm ghost" data-go="signup">Create an account</button></p></div></section>';
   }
 
   // ===== Messages =====
