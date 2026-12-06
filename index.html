@@ -875,8 +875,46 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 
   // ===== Messages =====
   var peerId = null, peerName = '', threadTimer = null;
+  var msgTab = 'private', openGameId = null;
   async function messagesView() {
     stopThreadRefresh();
+    var body = msgTab === 'games' ? await gameGroupsBody() : await privateMessagesBody();
+    var tabs = '<div class="row" style="margin-bottom:14px">' +
+      '<button class="btn sm ' + (msgTab === 'private' ? 'dark' : 'ghost') + '" data-action="msg-tab" data-tab="private">Private messages</button>' +
+      '<button class="btn sm ' + (msgTab === 'games' ? 'dark' : 'ghost') + '" data-action="msg-tab" data-tab="games">Game groups</button></div>';
+    var title = msgTab === 'games' ? 'Game groups' : 'Your conversations';
+    var sub = msgTab === 'games' ? 'One group chat for each game you are tied to: the poster, applicants and families who requested coverage.' : 'Find someone with their 10-digit code from their account page.';
+    return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Messages</p><h2>' + title + '</h2><p class="sub">' + sub + '</p></div></div>' + tabs + body + '</div>';
+  }
+  async function gameGroupsBody() {
+    if (openGameId) return await gameThreadBody(openGameId);
+    var r = await sb.rpc('list_my_game_threads');
+    if (r.error) return '<p class="sub">Could not load game groups: ' + esc(r.error.message) + '</p>';
+    var games = r.data || [];
+    if (!games.length) return '<p class="sub" style="margin:0">No game groups yet. One opens here for each game you post, apply to, or request coverage for.</p>';
+    return '<section class="dash-next">' + games.map(function (g) {
+      var d = new Date(g.game_date + 'T' + (g.game_time ? String(g.game_time).slice(0, 5) : '12:00') + ':00');
+      var n = Number(g.message_count || 0);
+      return '<div class="dash-row"><div><strong>' + esc(g.school) + (g.opponent ? ' vs. ' + esc(g.opponent) : '') + '</strong><br><span>' + esc(g.team || '') + ' · ' + esc(d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })) + ' · ' + n + (n === 1 ? ' message' : ' messages') + '</span></div>' +
+        '<button class="btn sm" data-action="open-game-chat" data-id="' + esc(g.game_id) + '">Open group</button></div>';
+    }).join('') + '</section>';
+  }
+  async function gameThreadBody(id) {
+    var r = await sb.rpc('list_game_messages', { p_game: id });
+    var me = session.user.id;
+    var msgs;
+    if (r.error) msgs = '<p class="sub" style="margin:0">' + esc(r.error.message) + '</p>';
+    else if (!(r.data || []).length) msgs = '<p class="sub" style="margin:0">No messages yet. Say hello to everyone on this game.</p>';
+    else msgs = r.data.map(function (m) {
+      var t = new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      return '<div style="margin:12px 0"><p class="meta" style="margin:0"><strong style="color:var(--ink)">' + esc(m.sender_id === me ? 'You' : (m.sender_name || 'Member')) + '</strong> · ' + esc(t) + '</p><p style="margin:4px 0 0;white-space:pre-wrap">' + esc(m.body) + '</p></div>';
+    }).join('');
+    return '<div class="row" style="margin-bottom:12px"><button class="btn ghost sm" data-action="close-game-chat">All game groups</button></div>' +
+      '<div class="panel" style="min-height:240px;max-height:55vh;overflow:auto">' + msgs + '</div>' +
+      '<div class="panel" style="margin-top:12px"><textarea class="t" id="gmsg-body" rows="3" maxlength="2000" placeholder="Message everyone on this game"></textarea>' +
+      '<div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn" data-action="send-game-msg" data-id="' + esc(id) + '">Send to the group</button></div><p class="msg" data-msg="gmsg-status" role="status"></p></div>';
+  }
+  async function privateMessagesBody() {
     var r = await sb.rpc('list_people');
     if (r.error) return '<div class="wrap"><div class="empty"><strong>Could not load people</strong>' + esc(r.error.message) + '</div></div>';
     var people = r.data || [];
@@ -897,9 +935,9 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       return '<div class="dash-row"><div><strong>' + esc(x.display_name || 'Member') + '</strong><br><span>' + esc(label) + (where ? ' · ' + esc(where) : '') + '</span></div>' +
         '<button class="btn sm" data-action="open-thread" data-id="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Member') + '">Message</button></div>';
     }).join('') : '<p class="sub" style="margin:0">No conversations yet. Enter someone\'s 10-digit code below to start one.</p>';
-    return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Messages</p><h2>Your conversations</h2><p class="sub">Find someone with their 10-digit code from their account page.</p></div></div>' +
+    return '' +
       '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="code-find" inputmode="numeric" maxlength="10" placeholder="e.g. 4827193056" style="max-width:240px"><button class="btn" data-action="find-code">Message</button></div><p class="msg" data-msg="code-msg" role="status"></p></div>' +
-      reqHtml + '<section class="dash-next">' + rows + '</section></div>';
+      reqHtml + '<section class="dash-next">' + rows + '</section>';
   }
   function convKey(a, b) { return [a, b].sort().join('_'); }
   async function resolvePhotos() {
@@ -1719,6 +1757,25 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     if (action === 'open-thread') {
       peerId = btn.getAttribute('data-id'); peerName = btn.getAttribute('data-name') || 'Member';
       view = 'thread'; render(); return;
+    }
+    if (action === 'msg-tab') {
+      msgTab = btn.getAttribute('data-tab'); openGameId = null; render(); return;
+    }
+    if (action === 'open-game-chat') {
+      openGameId = btn.getAttribute('data-id'); render(); return;
+    }
+    if (action === 'close-game-chat') {
+      openGameId = null; render(); return;
+    }
+    if (action === 'send-game-msg') {
+      var gbody = (document.getElementById('gmsg-body').value || '').trim();
+      if (!gbody) { setMsg('gmsg-status', 'Write a message first.', 'err'); return; }
+      btn.disabled = true;
+      var gs = await sb.rpc('send_game_message', { p_game: btn.getAttribute('data-id'), p_body: gbody });
+      btn.disabled = false;
+      if (gs.error) { setMsg('gmsg-status', gs.error.message, 'err'); return; }
+      sentPopup('Message sent to the group.');
+      render(); return;
     }
     if (action === 'send-msg') {
       var body = (document.getElementById('msg-body').value || '').trim();
