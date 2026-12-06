@@ -607,7 +607,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   sb.auth.onAuthStateChange(function (event) {
     setTimeout(async function () {
       if (event === 'PASSWORD_RECOVERY') { view = 'newpass'; render(); return; }
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') { await loadSession(); if (event === 'SIGNED_IN' && view !== 'newpass') view = 'home'; render(); }
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') { await loadSession(); if (event === 'SIGNED_IN' && view === 'signin') view = 'home'; render(); }
     }, 0);
   });
 
