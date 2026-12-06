@@ -120,7 +120,9 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 .band-track span{font:500 13px/1 var(--body);text-transform:uppercase;letter-spacing:.12em;white-space:nowrap;padding-right:28px}
 @keyframes band-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion: reduce){.band-track{animation:none}}
+.brand-img{width:34px;height:34px;border-radius:8px;flex:0 0 auto;display:block}
 </style>
+<link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
 <body>
 <dialog id="report-dialog" aria-labelledby="report-title" style="max-width:480px;width:calc(100% - 32px);border:1px solid var(--border);border-radius:14px;padding:24px;background:var(--canvas);color:var(--ink)">
@@ -135,7 +137,7 @@ label,.field{font:500 11px/1.2 var(--body);text-transform:uppercase;letter-spaci
 </dialog>
 
 <header class="top">
-  <a class="brand" href="board.html">Coverage Board</a>
+  <a class="brand" href="board.html"><img class="brand-img" src="logo/cb-logo.png" alt="" aria-hidden="true">Coverage Board</a>
   <a class="nav" href="board.html">Game board</a>
   <a class="nav" href="index.html">Sign in</a>
 </header>
