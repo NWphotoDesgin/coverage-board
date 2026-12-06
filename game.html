@@ -243,7 +243,11 @@ input.t,select.t,textarea.t{background:transparent}
   var id = new URLSearchParams(location.search).get('id');
   if (!id) { fail('This game link is missing its ID.'); return; }
 
-  sb.from('game_board').select('*').eq('id', id).maybeSingle().then(function (r) {
+  var SIGNED_IN = false;
+  sb.auth.getSession().then(function (s) {
+    SIGNED_IN = !!(s.data && s.data.session);
+    return sb.from('game_board').select('*').eq('id', id).maybeSingle();
+  }).then(function (r) {
     if (r.error) { fail('Could not load this game.'); return; }
     var g = r.data;
     if (!g) { fail('This game is no longer on the board.'); return; }
@@ -278,7 +282,7 @@ input.t,select.t,textarea.t{background:transparent}
       '<h2>Packages and prices</h2><div class="card">' + pkgHtml + '</div>' +
       plan + poster +
       '<div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">' +
-        '<a class="btn" href="index.html">Sign in to request coverage</a>' +
+        (SIGNED_IN ? '<a class="btn" href="index.html#/board">Request coverage on the board</a>' : '<a class="btn" href="index.html">Sign in to request coverage</a>') +
         '<a class="btn ghost" href="board.html">Back to the game board</a></div>';
   });
 })();
