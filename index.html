@@ -1192,10 +1192,30 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         '<div class="empty"><strong>No photos yet</strong>The photographer has not uploaded this gallery yet.</div>') + '</div>';
   }
 
+  async function appliedSection() {
+    var ap = await sb.from('applications').select('id,status,price_cents,packages,games(school,team,game_date,game_time,location)').eq('photographer_id', profile.id).order('created_at', { ascending: false });
+    var list = ap.data || [];
+    if (!list.length) return '';
+    var groups = [['pending', 'Pending', 'warn'], ['approved', 'Accepted', 'ok'], ['declined', 'Declined', 'dark']];
+    var html = '<div class="panel"><h3>Games you applied to</h3>';
+    groups.forEach(function (gr) {
+      var items = list.filter(function (a) { return (a.status || 'pending') === gr[0]; });
+      html += '<p class="small" style="margin:16px 0 6px;font-weight:600;color:var(--ink-2)">' + gr[1] + ' (' + items.length + ')</p>';
+      if (!items.length) { html += '<p class="meta" style="margin:0">None.</p>'; return; }
+      html += '<ul class="list">' + items.map(function (a) {
+        var gm = a.games || {};
+        var pk = (a.packages || []).map(function (x) { return x.name; }).join(', ');
+        return '<li><span><strong>' + esc(gm.school || 'Game') + '</strong> · ' + esc(gm.team || '') + '<br><span class="meta">' + esc(dateLabel(gm.game_date, gm.game_time)) + ' · ' + esc(gm.location || '') + '</span>' + (pk ? '<br><span class="meta">' + esc(pk) + ' · $' + (a.price_cents / 100).toFixed(0) + '</span>' : '') + '</span><span class="chip ' + gr[2] + '">' + gr[1] + '</span></li>';
+      }).join('') + '</ul>';
+    });
+    return html + '</div>';
+  }
   async function shotsView() {
     var r = await sb.from('games').select('id,school,team,game_date,game_time,location').eq('photographer_id', profile.id).order('game_date');
     var games = r.data || [];
-    if (!games.length) return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">My games</p><h2>My games</h2></div></div><div class="empty"><strong>No games yet</strong>Games you post will appear here.</div></div>';
+    var applied = await appliedSection();
+    var head = '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">My games</p><h2>My games</h2><p class="sub">Games you applied to, and the games you posted with family requests and team shots.</p></div></div>' + applied;
+    if (!games.length) return head + '<div class="empty"><strong>No games posted yet</strong>Games you post will appear here.</div></div>';
     var out = '';
     for (var i = 0; i < games.length; i++) {
       var g = games[i];
@@ -1221,7 +1241,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         '<p class="msg" data-msg="gal-' + g.id + '" role="status"></p>' +
         '</div>';
     }
-    return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">My games</p><h2>My games</h2><p class="sub">Your games, with family requests and team shots for each one.</p></div></div>' + out + '</div>';
+    return head + '<p class="small" style="margin:24px 0 0;font-weight:600;color:var(--ink-2)">Games you posted</p>' + out + '</div>';
   }
 
   // ===== Coach: teams =====
