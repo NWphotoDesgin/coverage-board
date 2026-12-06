@@ -453,6 +453,14 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .toolbar .search{display:flex;align-items:center;gap:10px;background:transparent !important;border:0 !important;border-bottom:2px solid #1C1C1A !important;border-radius:0 !important;padding:0 !important;box-shadow:none !important;max-width:560px}
 .toolbar .search span{font-size:20px;color:#1C1C1A}
 .toolbar .search input{font-size:17px !important;border:0 !important;background:transparent !important;padding:12px 0 !important;width:100%;outline:none;color:#1C1C1A}
+
+/* Find photographers: same squared cards as the board */
+.find-bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 28px}
+.find-bar .t{max-width:420px;border:0 !important;border-bottom:2px solid #1C1C1A !important;border-radius:0 !important;background:transparent !important;padding:12px 0 !important;font-size:17px}
+.find-bar .t:focus{outline:none;border-bottom-color:#8DBB36 !important}
+.ph .ph-av{flex:0 0 52px;width:52px;height:52px;border-radius:0 !important;background:#8DBB36 !important;color:#1C1C1A !important;display:grid;place-items:center;font:400 24px/1 var(--display)}
+.ph .gact.ph-act{flex-direction:row;flex-wrap:wrap;margin-top:auto}
+.ph .gact .btn.ghost{text-decoration:none}
 </style>
 <link rel="icon" type="image/png" href="logo/cb-logo.png">
 </head>
@@ -1401,17 +1409,21 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     if (r.error) return '<div class="wrap"><div class="empty"><strong>Could not load photographers</strong>' + esc(r.error.message) + '</div></div>';
     var list = r.data || [];
     var cards = list.length ? list.map(function (x) {
-      return '<article class="card" style="display:flex;flex-direction:column;gap:8px"><div class="game-top"><strong style="font-size:17px">' + esc(x.display_name || 'Photographer') + '</strong>' +
-        (x.city ? '<span class="chip">' + esc(x.city) + '</span>' : '') + '</div>' +
-        (x.schools_sports ? '<p class="meta" style="margin:0">' + esc(x.schools_sports) + '</p>' : '') +
-        (x.bio ? '<p class="meta" style="margin:0">' + esc(x.bio) + '</p>' : '') +
-        '<div class="row" style="margin-top:4px">' + (x.portfolio_url ? '<a href="' + esc(x.portfolio_url) + '" target="_blank" rel="noopener">View portfolio</a>' : '') +
-        '<button class="btn sm" data-action="open-thread" data-id="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Photographer') + '">Message</button></div></article>';
+      var name = x.display_name || 'Photographer';
+      return '<article class="game ph">' +
+        '<div class="gtop"><span class="avatar ph-av">' + esc(initials(name)) + '</span>' +
+          '<div><h3>' + esc(name) + '</h3>' + (x.city ? '<p class="sub2">' + esc(x.city) + '</p>' : '') + '</div></div>' +
+        (x.schools_sports ? '<p class="plan"><strong>Covers:</strong> ' + esc(x.schools_sports) + '</p>' : '') +
+        (x.bio ? '<p class="plan">' + esc(x.bio) + '</p>' : '') +
+        '<div class="gact ph-act">' +
+          '<button class="btn sm" data-action="open-thread" data-id="' + esc(x.id) + '" data-name="' + esc(name) + '">Message</button>' +
+          (x.portfolio_url ? '<a class="btn ghost sm" href="' + esc(x.portfolio_url) + '" target="_blank" rel="noopener">View portfolio</a>' : '') +
+        '</div></article>';
     }).join('') : '<div class="empty" style="grid-column:1/-1"><strong>No photographers found</strong>' + (findCity ? 'Try a nearby city or town, or clear the search.' : 'No photographers have a public profile yet.') + '</div>';
     return '<div class="wrap"><div class="pagehead"><div><p class="eyebrow">Find photographers</p><h2>Photographers near you</h2><p class="sub">Search by city or town to find photographers who cover your area.</p></div></div>' +
-      '<div class="panel" style="margin:0 0 16px"><div class="row"><input class="t" id="find-city" value="' + esc(findCity) + '" placeholder="City or town, e.g. Springfield" style="max-width:320px"><button class="btn" data-action="find-photographers">Search</button>' +
-      (findCity ? '<button class="btn ghost" data-action="find-photographers-clear">Clear</button>' : '') + '</div></div>' +
-      '<div class="dash-grid">' + cards + '</div></div>';
+      '<div class="find-bar"><input class="t" id="find-city" value="' + esc(findCity) + '" placeholder="City or town, e.g. Springfield" aria-label="City or town"><button class="btn" data-action="find-photographers">Search</button>' +
+      (findCity ? '<button class="btn ghost" data-action="find-photographers-clear">Clear</button>' : '') + '</div>' +
+      '<div class="games">' + cards + '</div></div>';
   }
 
   // ===== Signed-out sign up route =====
