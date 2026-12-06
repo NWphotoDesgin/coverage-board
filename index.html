@@ -8,11 +8,11 @@
 <style>
 @font-face{font-family:"Hikate";src:url("fonts/hikate/hikate-regular.woff2") format("woff2"),url("fonts/hikate/hikate-regular.woff") format("woff");font-weight:400;font-display:swap}
 :root{
-  --canvas:#E6EBDD; --surface:#D3DCC5; --ink:#1E2A1B; --ink-2:#1E2A1B; --muted:#5C6A55; --border:#AFBBA1;
-  --paper:#E6EBDD; --card:#D3DCC5; --line:#AFBBA1; --line-2:#AFBBA1;
-  --accent:#1E2A1B; --accent-ink:#E6EBDD; --accent-soft:#D3DCC5;
-  --ok:#1E2A1B; --ok-soft:#7FD9A6; --warn:#1E2A1B; --warn-soft:#FFD731;
-  --mint:#7FD9A6; --sunburst:#FFD731; --blue:#7DB8F0;
+  --canvas:#F4F0E6; --surface:#DCD4C2; --ink:#1C1C1A; --ink-2:#1C1C1A; --muted:#5C6A55; --border:#B5AB94;
+  --paper:#F4F0E6; --card:#DCD4C2; --line:#B5AB94; --line-2:#B5AB94;
+  --accent:#1C1C1A; --accent-ink:#F4F0E6; --accent-soft:#DCD4C2;
+  --ok:#1C1C1A; --ok-soft:#8DBB36; --warn:#1C1C1A; --warn-soft:#8DBB36;
+  --mint:#8DBB36; --sunburst:#8DBB36; --blue:#B5AB94;
   --display:Hikate,Georgia,"Times New Roman",serif;
   --body:Hikate,Georgia,"Times New Roman",serif;
   --radius:12px; --shadow:none;
@@ -27,7 +27,7 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
 
 /* Header */
-.topbar{position:sticky;top:0;z-index:20;background:rgba(245,246,243,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(244,240,230,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
 .brand{display:flex;align-items:center;gap:10px;font:700 21px var(--display);letter-spacing:-.01em;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)}
 .brand-mark{width:30px;height:30px;border-radius:8px;background:var(--ink);display:grid;place-items:center}
@@ -195,7 +195,7 @@ textarea.t{min-height:84px;resize:vertical}
 .pkg-pick small{display:block;color:var(--muted)}
 /* Admin tab, pinned to the right of the nav */
 nav.tabs button.admin-tab{margin-left:auto;background:var(--accent);color:#fff;font-weight:600}
-nav.tabs button.admin-tab[aria-current="page"]{background:#fff;color:#14201b}
+nav.tabs button.admin-tab[aria-current="page"]{background:#fff;color:#1C1C1A}
 /* Signed-in look: dark green bar, mint page, signed-in strip */
 body.signed-in{background:#e8f0ea}
 .posted-by{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:-22px -22px 0;padding:10px 16px;border-radius:var(--radius) var(--radius) 0 0;color:#fff;font-size:13px}
@@ -204,11 +204,11 @@ body.signed-in{background:#e8f0ea}
 .posted-by.photo{background:#1f4e8c}
 .posted-by.coach{background:#2e7d4f}
 .posted-by.family{background:#6b5b95}
-body.signed-in .topbar{background:#14201b;border-bottom-color:#14201b}
+body.signed-in .topbar{background:#1C1C1A;border-bottom-color:#1C1C1A}
 body.signed-in.is-admin .topbar{background:#9b1c1c;border-bottom-color:#7a1414}
 body.signed-in .topbar .brand,body.signed-in nav.tabs button{color:#fff}
 body.signed-in nav.tabs button:hover{background:#26382f}
-body.signed-in nav.tabs button[aria-current="page"]{background:#fff;color:#14201b}
+body.signed-in nav.tabs button[aria-current="page"]{background:#fff;color:#1C1C1A}
 body.signed-in nav.tabs button.cta{background:var(--accent);color:#fff}
 .who{display:none;background:#26382f;color:#dfe9e2;font:500 13px var(--body);padding:6px 0}
 body.signed-in .who{display:block}
