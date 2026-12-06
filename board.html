@@ -270,7 +270,7 @@ input.t,select.t,textarea.t{background:transparent}
 
 <header class="top">
   <a class="brand" href="index.html"><img class="brand-img" src="logo/cb-logo.png" alt="" aria-hidden="true">Coverage Board</a>
-  <nav><a href="index.html">Home</a> <a href="index.html#account">Sign in</a> <a class="cta" href="signup.html">Create account</a></nav>
+  <nav><a href="index.html">Home</a> <a id="nav-signin" href="index.html#/signin">Sign in</a> <a id="nav-signup" class="cta" href="signup.html">Create account</a></nav>
 </header>
 
 <section class="hero">
@@ -307,9 +307,11 @@ input.t,select.t,textarea.t{background:transparent}
   var games = [];
   var isAdmin = false;
   var filter = 'all';
+  var SIGNED_IN = false;
 
+  function usd(c) { var d = Number(c || 0) / 100; return '$' + (Math.round(d * 100) % 100 ? d.toFixed(2) : d.toFixed(0)); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(c) { return !c ? 'Free' : '$' + (c / 100).toFixed(0); }
+  function money(c) { return !c ? 'Free' : usd(c); }
   var STANDARD_DESC = { 'single-athlete-game': 'Shoot one athlete at a full game and deliver their gallery.', 'full-team': 'Cover the whole squad at one game. Buying it fills every athlete slot for that game.' };
   function pkgDesc(x) { return x.description || STANDARD_DESC[x.id] || ''; }
   function initials(name) { return (name || '?').split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
@@ -339,7 +341,7 @@ input.t,select.t,textarea.t{background:transparent}
     var details = '<a href="game.html?id=' + esc(g.id) + '">View details</a>';
     var report = '<br><a href="#" data-report-game="' + esc(g.id) + '">Report post</a>';
     if (!g.wanted && Math.max(0, g.capacity - g.requests_count) === 0) return details + '<br><span class="chip dark">Full</span>' + report;
-    return details + '<br><a href="index.html">Sign in to request</a>' +
+    return details + (SIGNED_IN ? '<br><a href="index.html#/board">Request coverage</a>' : '<br><a href="index.html">Sign in to request</a>') +
       (g.photographer_id ? '<br><a href="index.html#msg=' + esc(g.photographer_id) + '&name=' + encodeURIComponent(g.poster_name || 'Poster') + '">Message poster</a>' : '') + report;
   }
   function row(g) {
@@ -429,6 +431,13 @@ input.t,select.t,textarea.t{background:transparent}
   });
 
   sb.auth.getSession().then(function (s) {
+    SIGNED_IN = !!(s.data && s.data.session);
+    if (SIGNED_IN) {
+      // Signed-in visitors get account links instead of sign-in and sign-up prompts.
+      var si = document.getElementById('nav-signin');
+      si.textContent = 'My account'; si.href = 'index.html#/account';
+      document.getElementById('nav-signup').style.display = 'none';
+    }
     if (!s.data || !s.data.session) {
       function ahead(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
       var examples = [

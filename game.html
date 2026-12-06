@@ -201,8 +201,10 @@ input.t,select.t,textarea.t{background:transparent}
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   var app = document.getElementById('app');
 
+  function usd(c) { var d = Number(c || 0) / 100; return '$' + (Math.round(d * 100) % 100 ? d.toFixed(2) : d.toFixed(0)); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(c) { return !c ? 'Free' : '$' + (c / 100).toFixed(0); }
+  function isWebUrl(x) { try { var u = new URL(x); return (u.protocol === 'https:' || u.protocol === 'http:'); } catch (e) { return false; } }
+  function money(c) { return !c ? 'Free' : usd(c); }
   function when(d, t) {
     var dt = new Date(d + 'T' + (t || '12:00') + ':00');
     return dt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + (t ? ' · ' + dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
@@ -263,9 +265,9 @@ input.t,select.t,textarea.t{background:transparent}
       (g.photographer_id ? '<p style="margin:12px 0 0"><a href="index.html#msg=' + esc(g.photographer_id) + '&name=' + encodeURIComponent(g.poster_name) + '">Message poster</a></p>' : '') +
       '<p style="margin:12px 0 0"><a href="#" data-report-game="' + esc(g.id) + '">Report this post</a></p>' +
       (g.poster_bio ? '<p class="meta" style="margin-top:8px">' + esc(g.poster_bio) + '</p>' : '') +
-      (g.poster_portfolio ? '<p style="margin:12px 0 0"><a href="' + esc(g.poster_portfolio) + '" target="_blank" rel="noopener">View the portfolio</a></p>' : '') + '</div>' : '';
+      (g.poster_portfolio && isWebUrl(g.poster_portfolio) ? '<p style="margin:12px 0 0"><a href="' + esc(g.poster_portfolio) + '" target="_blank" rel="noopener">View the portfolio</a></p>' : '') + '</div>' : '';
 
-    document.title = esc(g.school) + ' · Coverage Board';
+    document.title = g.school + ' · Coverage Board';
     app.innerHTML =
       '<p class="eyebrow">' + (g.wanted ? 'Coverage wanted' : 'Game details') + '</p>' +
       '<h1>' + esc(g.school) + '</h1>' +

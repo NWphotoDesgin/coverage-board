@@ -328,7 +328,7 @@ input.t,select.t,textarea.t{background:transparent}
 
     var redirect = new URL('index.html', location.href).href;
     var res = await sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: redirect } });
-    if (res.error) { refreshButton(); msg.textContent = res.error.message; return; }
+    if (res.error) { try { localStorage.removeItem(PENDING_KEY); } catch (err) {} refreshButton(); msg.textContent = res.error.message; return; }
     var ids = res.data && res.data.user && res.data.user.identities;
     if (ids && ids.length === 0) {
       refreshButton();
