@@ -219,6 +219,8 @@ input.t,select.t,textarea.t{background:transparent}
       <p class="note" style="margin:16px 0 0">Photographers are reviewed before posting games.</p>
       <label class="f" for="portfolio">Portfolio link</label>
       <input class="t" id="portfolio" type="url" placeholder="https://your-portfolio.com">
+      <label class="f" for="instagram">Instagram</label>
+      <input class="t" id="instagram" placeholder="e.g. @northwest.photography">
       <label class="f" for="bio">Short bio</label>
       <textarea class="t" id="bio" rows="3" placeholder="e.g. Sports photographer covering home games since 2024"></textarea>
       <label class="f" for="sports">Schools and sports you cover</label>
@@ -257,6 +259,15 @@ input.t,select.t,textarea.t{background:transparent}
   // Same storage key as index.html, so the session after confirmation is shared across pages.
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'coverageBoardAuth' } });
 
+  // Instagram handle: accepts @name, name, or an instagram.com link. Returns the bare handle, or '' / null.
+  function igHandle(raw) {
+    var v = String(raw || '').trim();
+    if (!v) return '';
+    var m = v.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+    if (m) v = m[1];
+    v = v.replace(/^@/, '');
+    return /^[A-Za-z0-9._]{1,30}$/.test(v) ? v : null;
+  }
   function isEmail(s) { return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(s); }
   // Common mistyped email providers, so people catch them before the confirmation email goes nowhere.
   var EMAIL_TYPOS = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gnail.com': 'gmail.com', 'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'outlok.com': 'outlook.com', 'iclould.com': 'icloud.com' };
@@ -316,7 +327,9 @@ input.t,select.t,textarea.t{background:transparent}
       pending.portfolio_url = document.getElementById('portfolio').value.trim();
       pending.bio = document.getElementById('bio').value.trim();
       pending.schools_sports = document.getElementById('sports').value.trim();
+      pending.instagram = igHandle(document.getElementById('instagram').value);
       if (!pending.portfolio_url || !pending.bio || !pending.schools_sports) { msg.textContent = 'Add your portfolio link, bio, and the schools or sports you cover.'; return; }
+      if (!pending.instagram) { msg.textContent = 'Add your Instagram handle, such as @northwest.photography.'; return; }
       try { var pu = new URL(pending.portfolio_url); if (!/^https?:$/.test(pu.protocol) || !/\.[a-z]{2,}$/i.test(pu.hostname)) throw new Error(); } catch (err) { msg.textContent = 'Enter a full web address for your portfolio, starting with https://'; return; }
     }
     if (role === 'coach') {

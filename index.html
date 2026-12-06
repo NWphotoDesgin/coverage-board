@@ -630,7 +630,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     var existing = await sb.from('profiles').select('id').eq('id', u.id).maybeSingle();
     if (existing.data) { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} return; }
     var row = { id: u.id, role: pending.role, display_name: pending.name || null, username: pending.username || null };
-    ['bio', 'portfolio_url', 'schools_sports', 'school', 'team', 'school_email', 'coach_role'].forEach(function (k) { if (pending[k]) row[k] = pending[k]; });
+    ['bio', 'portfolio_url', 'schools_sports', 'instagram', 'school', 'team', 'school_email', 'coach_role'].forEach(function (k) { if (pending[k]) row[k] = pending[k]; });
     var ins = await sb.from('profiles').insert(row);
     if (!ins.error) { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} }
   }
@@ -796,6 +796,15 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         '<p class="d" style="margin:6px 0 0">' + esc([clock, g.location].filter(Boolean).join(' · ')) + '</p>' +
         '<p class="d" style="margin:4px 0 0">' + esc(by) + ' · ' + esc(g.poster_name || 'Member') + '</p></div></div>';
     }).join('');
+  }
+  // Instagram handle: accepts @name, name, or an instagram.com link. Returns the bare handle, or '' / null.
+  function igHandle(raw) {
+    var v = String(raw || '').trim();
+    if (!v) return '';
+    var m = v.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+    if (m) v = m[1];
+    v = v.replace(/^@/, '');
+    return /^[A-Za-z0-9._]{1,30}$/.test(v) ? v : null;
   }
   // ===== About us (signed-in members) =====
   function aboutView() {
@@ -1386,13 +1395,13 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 
   // ===== Admin: approvals =====
   async function approvalsView() {
-    var cols = 'id,role,display_name,status,bio,portfolio_url,schools_sports,school,team,school_email,coach_role';
+    var cols = 'id,role,display_name,status,bio,portfolio_url,instagram,schools_sports,school,team,school_email,coach_role';
     var pend = await sb.from('profiles').select(cols).neq('role', 'family').eq('status', 'pending').order('created_at');
     var done = await sb.from('profiles').select(cols).neq('role', 'family').in('status', ['approved', 'rejected']).order('display_name');
     if (pend.error || done.error) return '<div class="empty">Could not load: ' + esc((pend.error || done.error).message) + '</div>';
     function card(x) {
       var details = x.role === 'photographer'
-        ? '<b>Portfolio:</b> ' + esc(x.portfolio_url || '—') + '<br><b>Bio:</b> ' + esc(x.bio || '—') + '<br><b>Schools and sports:</b> ' + esc(x.schools_sports || '—')
+        ? '<b>Portfolio:</b> ' + esc(x.portfolio_url || '—') + '<br><b>Instagram:</b> ' + esc(x.instagram ? '@' + x.instagram : '—') + '<br><b>Bio:</b> ' + esc(x.bio || '—') + '<br><b>Schools and sports:</b> ' + esc(x.schools_sports || '—')
         : '<b>School / team name:</b> ' + esc(x.school || '—') + ' · <b>Team:</b> ' + esc(x.team || '—') + ' · <b>Role:</b> ' + esc(x.coach_role || '—');
       var chip = x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'dark' : 'warn';
       return '<div class="panel admin-item"><div class="game-top"><strong style="font-size:17px">' + esc(x.display_name || '(no name)') + '</strong>' +
@@ -1600,6 +1609,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
         fld('Username (optional)', 'su-user', ' maxlength="20" placeholder="e.g. jordan_lee"') +
         '<p class="meta" style="margin:14px 0 0">Photographers: also fill in these.</p>' +
         fld('Portfolio link', 'su-portfolio', ' type="url" placeholder="https://your-portfolio.com"') +
+        fld('Instagram', 'su-instagram', ' placeholder="e.g. @northwest.photography"') +
         '<label class="field" for="su-bio">Short bio</label><textarea class="t" id="su-bio" rows="2"></textarea>' +
         fld('Schools and sports you cover', 'su-sports') +
         '<p class="meta" style="margin:14px 0 0">Coaches: also fill in these.</p>' +
@@ -1896,6 +1906,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       var srow = { id: session.user.id, role: sRole, display_name: sName, username: sUser || null };
       if (sRole === 'photographer') {
         srow.portfolio_url = v('su-portfolio'); srow.bio = v('su-bio'); srow.schools_sports = v('su-sports');
+        srow.instagram = igHandle(v('su-instagram'));
+        if (!srow.instagram) { setMsg('setup-msg', 'Add your Instagram handle, such as @northwest.photography.', 'err'); return; }
         if (!srow.portfolio_url || !srow.bio || !srow.schools_sports) { setMsg('setup-msg', 'Photographers need a portfolio link, a bio, and the schools or sports they cover.', 'err'); return; }
         if (!isWebUrl(srow.portfolio_url)) { setMsg('setup-msg', 'Enter a full web address for your portfolio, starting with https://', 'err'); return; }
       }
