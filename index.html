@@ -1022,7 +1022,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     var offersTeam = (g.packages || []).some(function (x) { return x.id === 'full-team'; });
     var pct = Math.min(100, Math.round((g.requests_count / g.capacity) * 100));
     var stats = g.wanted ? '' :
-      '<div class="stats"><span class="chip">' + money(g.price_cents) + '</span><span class="chip">' + left + ' of ' + g.capacity + ' spots open</span></div>' +
+      '<div class="stats"><span class="chip">' + (g.price_cents ? 'From ' : '') + money(g.price_cents) + '</span><span class="chip">' + left + ' of ' + g.capacity + ' spots open</span></div>' +
       '<div class="spots" aria-hidden="true"><i style="width:' + pct + '%"></i></div>';
     var actions = '';
     // Full-team booking is offered alongside the other options, not instead of them.
@@ -1063,7 +1063,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     var pk = (g.packages && g.packages.length) ? '<p class="plan"><strong>Packages:</strong> ' + g.packages.map(function (x) { return esc(x.name) + ' (' + esc(x.price_cents ? usd(x.price_cents) : 'Free') + ')'; }).join('; ') + '</p>' : '';
     var status = g.wanted ? '<div class="gstat"><span class="chip warn">Coverage wanted</span><small>Local photographers can respond</small></div>' :
       '<div class="gstat"><span class="chip ok">Photographer booked</span>' + (g.team_booked ? '<span class="chip dark">Full team booked</span>' : '') +
-      '<small>' + money(g.price_cents) + ' · ' + left + ' of ' + g.capacity + ' spots open</small><div class="spots" aria-hidden="true"><i style="width:' + (g.team_booked ? 100 : pct) + '%"></i></div></div>';
+      '<small>' + (g.price_cents ? 'From ' : '') + money(g.price_cents) + ' · ' + left + ' of ' + g.capacity + ' spots open</small><div class="spots" aria-hidden="true"><i style="width:' + (g.team_booked ? 100 : pct) + '%"></i></div></div>';
     return '<article class="game">' +
       '<div class="gtop"><div class="gdate"><b>' + dt.getDate() + '</b><span>' + esc(dt.toLocaleDateString(undefined, { month: 'short' })) + '</span></div>' +
         '<div><h3>' + esc(g.school) + (g.opponent ? ' vs. ' + esc(g.opponent) : '') + '</h3>' +
@@ -1463,7 +1463,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   async function findView() {
     var r = await sb.rpc('list_photographers', { p_city: findCity });
     if (r.error) return '<div class="wrap"><div class="empty"><strong>Could not load photographers</strong>' + esc(r.error.message) + '</div></div>';
-    var list = r.data || [];
+    // Leave the signed-in person's own profile out of the list.
+    var list = (r.data || []).filter(function (x) { return !session || x.id !== session.user.id; });
     var cards = list.length ? list.map(function (x) {
       var name = x.display_name || 'Photographer';
       return '<article class="game ph">' +
@@ -1480,6 +1481,29 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       '<div class="find-bar"><input class="t" id="find-city" value="' + esc(findCity) + '" placeholder="City or town, e.g. Springfield" aria-label="City or town"><button class="btn" data-action="find-photographers">Search</button>' +
       (findCity ? '<button class="btn ghost" data-action="find-photographers-clear">Clear</button>' : '') + '</div>' +
       '<div class="games">' + cards + '</div></div>';
+  }
+
+  // ===== Finish setup: signed in, but no profile yet (for example, a sign-up confirmed on another device) =====
+  function setupView() {
+    var fld = function (label, id, extra) { return '<label class="field" for="' + id + '">' + label + '</label><input class="t" id="' + id + '"' + (extra || '') + '>'; };
+    return '<div class="wrap" style="max-width:640px">' +
+      '<div class="pagehead"><div><p class="eyebrow">Finish setting up</p><h2>Tell us about your account</h2>' +
+      '<p class="sub">You are signed in, but your Coverage Board profile is missing. Choose how you will use the board to finish setting it up.</p></div></div>' +
+      '<div class="panel">' +
+        '<label class="field" for="su-role">I am a</label><select class="t" id="su-role"><option value="family">Parent or family</option><option value="coach">Coach</option><option value="photographer">Photographer</option></select>' +
+        fld('Your name', 'su-name', ' maxlength="80"') +
+        fld('Username (optional)', 'su-user', ' maxlength="20" placeholder="e.g. jordan_lee"') +
+        '<p class="meta" style="margin:14px 0 0">Photographers: also fill in these.</p>' +
+        fld('Portfolio link', 'su-portfolio', ' type="url" placeholder="https://your-portfolio.com"') +
+        '<label class="field" for="su-bio">Short bio</label><textarea class="t" id="su-bio" rows="2"></textarea>' +
+        fld('Schools and sports you cover', 'su-sports') +
+        '<p class="meta" style="margin:14px 0 0">Coaches: also fill in these.</p>' +
+        fld('School / team name', 'su-school') +
+        fld('Team', 'su-team') +
+        fld('Your role', 'su-croles', ' placeholder="e.g. Head coach"') +
+        '<div class="row" style="margin-top:18px"><button class="btn" data-action="finish-setup">Finish setup</button><button class="btn ghost" data-action="signout">Sign out</button></div>' +
+        '<p class="msg" data-msg="setup-msg" role="status"></p>' +
+      '</div></div>';
   }
 
   // ===== Signed-out sign up route =====
@@ -1526,7 +1550,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     var html = '';
     if (!profile && ['home', 'signin', 'signup', 'newpass', 'board'].indexOf(view) === -1) view = 'home';
     syncHash();
-    if (view === 'home') html = profile ? await signedInHomeView() : homeView();
+    if (session && !profile && view !== 'newpass') html = setupView();
+    else if (view === 'home') html = profile ? await signedInHomeView() : homeView();
     else if (view === 'signin') html = signinView();
     else if (view === 'newpass') html = newPasswordView();
     else if (view === 'packages') html = profile && profile.role === 'photographer' ? await packagesView() : '<div class="wrap"><div class="empty">Photographers only.</div></div>';
@@ -1737,6 +1762,27 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       return;
     }
     if (action === 'signout') { await sb.auth.signOut(); view = 'home'; render(); return; }
+    if (action === 'finish-setup') {
+      var sRole = v('su-role'), sName = v('su-name'), sUser = v('su-user').toLowerCase();
+      if (!sName) { setMsg('setup-msg', 'Enter your name.', 'err'); return; }
+      if (sUser && !/^[a-z0-9_]{3,20}$/.test(sUser)) { setMsg('setup-msg', 'Usernames are 3 to 20 letters, numbers, or underscores.', 'err'); return; }
+      var srow = { id: session.user.id, role: sRole, display_name: sName, username: sUser || null };
+      if (sRole === 'photographer') {
+        srow.portfolio_url = v('su-portfolio'); srow.bio = v('su-bio'); srow.schools_sports = v('su-sports');
+        if (!srow.portfolio_url || !srow.bio || !srow.schools_sports) { setMsg('setup-msg', 'Photographers need a portfolio link, a bio, and the schools or sports they cover.', 'err'); return; }
+        if (!isWebUrl(srow.portfolio_url)) { setMsg('setup-msg', 'Enter a full web address for your portfolio, starting with https://', 'err'); return; }
+      }
+      if (sRole === 'coach') {
+        srow.school = v('su-school'); srow.team = v('su-team'); srow.coach_role = v('su-croles');
+        if (!srow.school || !srow.team || !srow.coach_role) { setMsg('setup-msg', 'Coaches need a school or team name, a team, and a role.', 'err'); return; }
+      }
+      btn.disabled = true;
+      var sins = await sb.from('profiles').insert(srow);
+      btn.disabled = false;
+      if (sins.error) { setMsg('setup-msg', /duplicate|unique/i.test(sins.error.message) ? 'That username is taken. Try another.' : sins.error.message, 'err'); return; }
+      await loadSession(); view = 'home'; render();
+      return;
+    }
     if (action === 'delete-account') {
       var typed = window.prompt('This permanently deletes your account, messages and game posts. It cannot be undone.\n\nType DELETE to confirm.', '');
       if (typed !== 'DELETE') { if (typed !== null) setMsg('delete-msg', 'Account not deleted. Type DELETE exactly to confirm.', 'err'); return; }
@@ -1802,6 +1848,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
       if (!jersey || !first) { setMsg('g-' + id, 'Enter a jersey number and first name.', 'err'); return; }
       if (!/^(0|[1-9]\d?)$/.test(jersey)) { setMsg('g-' + id, 'A jersey number is 0 to 99.', 'err'); return; }
       if (!/^[A-Za-z][A-Za-z' -]{0,39}$/.test(first)) { setMsg('g-' + id, 'Use letters, spaces, hyphens, or apostrophes for the first name.', 'err'); return; }
+      if (!window.confirm('Send a coverage request for #' + jersey + ' (' + first + ') to the photographer?')) return;
       btn.disabled = true;
       var rq = await sb.from('requests').insert({ game_id: id, family_id: profile.id, jersey: jersey, athlete_first_name: first });
       btn.disabled = false;

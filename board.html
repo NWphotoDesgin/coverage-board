@@ -316,12 +316,6 @@ input.t,select.t,textarea.t{background:transparent}
   var STANDARD_DESC = { 'single-athlete-game': 'Shoot one athlete at a full game and deliver their gallery.', 'full-team': 'Cover the whole squad at one game. Buying it fills every athlete slot for that game.' };
   function pkgDesc(x) { return x.description || STANDARD_DESC[x.id] || ''; }
   function initials(name) { return (name || '?').split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
-  function dateCell(d, t) {
-    var dt = new Date(d + 'T' + (t ? String(t).slice(0, 5) : '12:00') + ':00');
-    var day = dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    var time = t ? dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
-    return '<div class="when">' + esc(day) + (time ? '<small>' + esc(time) + '</small>' : '') + '</div>';
-  }
   function posterCell(g) {
     var role = g.poster_role || 'family';
     var name = g.poster_name || (role === 'family' ? 'A parent or family' : 'Unnamed');
@@ -335,7 +329,7 @@ input.t,select.t,textarea.t{background:transparent}
     var pct = g.team_booked ? 100 : Math.min(100, Math.round((g.requests_count / g.capacity) * 100));
     return '<div class="status"><span class="chip ok">Photographer booked</span>' +
       (g.team_booked ? '<span class="chip dark">Full team booked</span>' : '') +
-      '<span class="spots">' + money(g.price_cents) + ' · ' + left + ' of ' + g.capacity + ' spots open</span>' +
+      '<span class="spots">' + (g.price_cents ? 'From ' : '') + money(g.price_cents) + ' · ' + left + ' of ' + g.capacity + ' spots open</span>' +
       '<div class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div></div>';
   }
   function actionCell(g) {
@@ -360,9 +354,6 @@ input.t,select.t,textarea.t{background:transparent}
       '<div class="gfoot">' + posterCell(g) + statusCell(g) + '</div>' +
       '<div class="act">' + actionCell(g) + (isAdmin ? '<br><button class="btn ghost sm" data-admin-remove="' + esc(g.id) + '" aria-label="Remove this game" title="Remove this game" style="margin-top:6px">&times; Remove</button>' : '') + '</div>' +
       '</article>';
-  }
-  function head() {
-    return '<div class="head"><div>Date</div><div>Game</div><div>Location</div><div>Posted by</div><div>Status</div><div>Coverage</div></div>';
   }
   function render() {
     var q = document.getElementById('q').value.trim().toLowerCase();
