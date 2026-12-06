@@ -192,6 +192,17 @@ textarea.t{min-height:84px;resize:vertical}
   .cta-band{padding:28px}
   nav.tabs button{padding:7px 9px;font-size:13px}
 }
+/* Phone header: one compact brand row, then one scrolling row of menu items. */
+@media (max-width:640px){
+  .topbar .wrap{flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding-top:8px;padding-bottom:8px}
+  .brand{justify-content:center;font-size:18px;gap:8px}
+  .brand-img{width:26px;height:26px;flex-basis:26px}
+  nav.tabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:4px;padding-bottom:2px;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex:0 0 auto;padding:6px 10px;font-size:13px;white-space:nowrap}
+  nav.tabs button.admin-tab{margin-left:0}
+  .who .wrap{text-align:center;padding-top:4px;padding-bottom:4px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 .pkg-pick{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff;cursor:pointer}
